@@ -4,7 +4,7 @@ import { Settings, Moon, LogOut, ChevronRight, HelpCircle, Sun } from 'lucide-re
 
 interface MenuProps {
   onNavigate: (view: string) => void;
-  onViewProfile?: () => void; // ✅ Optional করা হয়েছে যাতে এরর না দেয়
+  onViewProfile?: () => void;
 }
 
 const MenuScreen: React.FC<MenuProps> = ({ onNavigate, onViewProfile }) => {
@@ -12,9 +12,14 @@ const MenuScreen: React.FC<MenuProps> = ({ onNavigate, onViewProfile }) => {
   const [isDark, setIsDark] = useState(false);
 
   useEffect(() => {
-    if (localStorage.getItem('theme') === 'dark') {
+    // ✅ সিস্টেম থিম এবং localStorage চেক করে থিম সেট করা
+    const savedTheme = localStorage.getItem('theme');
+    if (savedTheme === 'dark' || (!savedTheme && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
       document.documentElement.classList.add('dark');
       setIsDark(true);
+    } else {
+      document.documentElement.classList.remove('dark');
+      setIsDark(false);
     }
   }, []);
 
@@ -75,7 +80,8 @@ const MenuScreen: React.FC<MenuProps> = ({ onNavigate, onViewProfile }) => {
               <span className="font-medium">{item.label}</span>
             </div>
             {item.toggle ? (
-              <div className={`w-10 h-6 rounded-full relative transition-colors ${isDark ? 'bg-blue-600' : 'bg-gray-300'}`}>
+              // ✅ Toggle color changed to primary (Dark Blue)
+              <div className={`w-10 h-6 rounded-full relative transition-colors ${isDark ? 'bg-primary' : 'bg-gray-300'}`}>
                 <div className={`w-4 h-4 bg-white rounded-full absolute top-1 shadow-sm transition-transform ${isDark ? 'left-5' : 'left-1'}`}></div>
               </div>
             ) : (
@@ -91,9 +97,9 @@ const MenuScreen: React.FC<MenuProps> = ({ onNavigate, onViewProfile }) => {
         </button>
       </div>
       
-      {/* Terms */}
+      {/* Terms & Branding */}
       <div className="text-center mt-8 pb-8 text-xs text-gray-400 dark:text-gray-600">
-        <p>SocialConnect v2.0.1</p>
+        <p>Circle v2.0.1</p> {/* ✅ App name updated */}
         <div className="flex justify-center gap-4 mt-2">
             <span className="hover:underline cursor-pointer">Terms of Service</span>
             <span className="hover:underline cursor-pointer">Privacy Policy</span>
