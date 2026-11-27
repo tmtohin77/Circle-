@@ -36,12 +36,13 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ onBack, onRegisterClick }) =>
     <div className="min-h-screen flex items-center justify-center bg-gray-50/50 dark:bg-gray-900/50 p-4 animate-fade-in">
       <Card className="w-full max-w-md shadow-xl border-border/50 bg-white/80 dark:bg-gray-950/80 backdrop-blur-xl">
         <CardHeader className="space-y-3 flex flex-col items-center text-center pb-2">
-          <div className="w-16 h-16 bg-gradient-to-tr from-blue-600 to-purple-600 rounded-2xl p-[2px] mb-2 shadow-lg">
-            <div className="bg-white w-full h-full rounded-2xl flex items-center justify-center overflow-hidden">
-                <img src={appLogo} alt="Logo" className="w-full h-full object-cover" />
+          {/* Dark Blue Gradient Logo Container */}
+          <div className="w-16 h-16 bg-gradient-to-tr from-primary to-blue-900 rounded-2xl p-[2px] mb-2 shadow-lg">
+            <div className="bg-white dark:bg-gray-950 w-full h-full rounded-2xl flex items-center justify-center overflow-hidden">
+                <img src={appLogo} alt="Circle Logo" className="w-full h-full object-cover" />
             </div>
           </div>
-          <CardTitle className="text-2xl font-bold tracking-tight">Welcome Back</CardTitle>
+          <CardTitle className="text-2xl font-bold tracking-tight">Welcome Back to Circle</CardTitle>
           <CardDescription>Enter your credentials to access your account</CardDescription>
         </CardHeader>
         
@@ -86,7 +87,8 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ onBack, onRegisterClick }) =>
 
             {error && <div className="text-red-500 text-sm text-center font-medium bg-red-50 dark:bg-red-900/20 p-2 rounded-lg">{error}</div>}
 
-            <Button type="submit" className="w-full font-bold shadow-blue-500/25 shadow-lg" size="lg" disabled={loading}>
+            {/* Button Shadow updated to primary theme */}
+            <Button type="submit" className="w-full font-bold shadow-primary/25 shadow-lg" size="lg" disabled={loading}>
               {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : 'Sign In'}
             </Button>
           </form>
