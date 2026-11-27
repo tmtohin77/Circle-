@@ -13,11 +13,11 @@ export default defineConfig({
         enabled: true
       },
       manifest: {
-        name: 'SocialConnect',
-        short_name: 'SocialConnect',
-        description: 'Connect with friends and the world around you.',
-        theme_color: '#2563eb',
-        background_color: '#ffffff',
+        name: 'Circle',
+        short_name: 'Circle',
+        description: 'Connect with your friends and share your moments.',
+        theme_color: '#0f172a', // Dark Blue (Slate-900)
+        background_color: '#0f172a', // Splash screen-এর জন্য ডার্ক ব্লু
         display: 'standalone',
         scope: '/',
         start_url: '/',
