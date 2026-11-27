@@ -18,15 +18,16 @@ import { appLogo } from './data/mockData';
 import { Home, Search, User, Menu, Users } from 'lucide-react';
 import { playSound } from './lib/sounds';
 
+// ✅ Welcome Screen Updated (Dark Blue Theme & New Name)
 const WelcomeScreen = ({ onLogin, onRegister }: any) => (
-  <div className="min-h-screen bg-gradient-to-br from-blue-600 to-purple-600 flex flex-col items-center justify-center p-6 text-white text-center animate-fade-in">
+  <div className="min-h-screen bg-gradient-to-br from-primary to-blue-950 flex flex-col items-center justify-center p-6 text-white text-center animate-fade-in">
     <div className="bg-white p-4 rounded-3xl shadow-2xl mb-8 animate-bounce-slow">
-      <img src={appLogo} alt="Logo" className="w-20 h-20 rounded-2xl" />
+      <img src={appLogo} alt="Circle Logo" className="w-20 h-20 rounded-2xl object-cover" />
     </div>
-    <h1 className="text-4xl font-bold mb-2">SocialConnect</h1>
+    <h1 className="text-4xl font-bold mb-2">Circle</h1>
     <div className="w-full max-w-xs space-y-4">
-      <button onClick={onLogin} className="w-full py-4 bg-white text-blue-600 font-bold rounded-xl shadow-lg active:scale-95 transition-all">Log In</button>
-      <button onClick={onRegister} className="w-full py-4 bg-blue-500/30 backdrop-blur-md border border-white/30 font-bold rounded-xl active:scale-95 transition-all">Create Account</button>
+      <button onClick={onLogin} className="w-full py-4 bg-white text-primary font-bold rounded-xl shadow-lg active:scale-95 transition-all">Log In</button>
+      <button onClick={onRegister} className="w-full py-4 bg-primary/30 backdrop-blur-md border border-white/30 font-bold rounded-xl active:scale-95 transition-all">Create Account</button>
     </div>
   </div>
 );
@@ -68,13 +69,11 @@ const AppContent = () => {
   }, [peer]);
 
   // 2. ✅ Listen for "Hangup" Signals via Supabase Realtime
-  // যদি অন্য পাশ থেকে কল কেটে দেয়, তাহলে এই লিসেনার সেটা ধরবে এবং আমার কলও কেটে দিবে
   useEffect(() => {
     if (!user) return;
 
     const channel = supabase.channel('call_signaling')
       .on('broadcast', { event: 'hangup' }, ({ payload }) => {
-        // যদি সিগন্যালটি আমার জন্য হয় (payload.to === my ID), কল কেটে দাও
         if (payload.to === user.id) {
           endCallLogic(false); // false = Don't send signal back (to avoid loop)
         }
@@ -133,12 +132,9 @@ const AppContent = () => {
     }
   };
 
-  // ✅ Updated End Call Logic (Sends Signal to Other User)
   const endCallLogic = async (notifyOtherUser = true) => {
-    // 1. Stop Ringtone
     if (ringtoneRef.current) { ringtoneRef.current.pause(); ringtoneRef.current = null; }
     
-    // 2. Notify other user via Supabase Realtime (Critical Fix)
     if (notifyOtherUser && currentCallerId.current) {
         await supabase.channel('call_signaling').send({
             type: 'broadcast',
@@ -147,11 +143,9 @@ const AppContent = () => {
         });
     }
 
-    // 3. Close Peer Connections
     if (activeCall) activeCall.close();
     if (incomingCall && incomingCall.call) incomingCall.call.close();
     
-    // 4. Stop Camera/Mic (Fix for camera light staying on)
     if (myStream) {
         myStream.getTracks().forEach(track => {
             track.stop();
@@ -164,7 +158,6 @@ const AppContent = () => {
     setActiveCall(null); 
     setIncomingCall(null);
 
-    // 5. Save Call Log (If duration > 0)
     if (callStartTime.current && currentCallerId.current && user) {
         const duration = Math.floor((Date.now() - callStartTime.current) / 1000);
         let callType = 'missed';
@@ -193,7 +186,8 @@ const AppContent = () => {
     else setViewProfileId(userId);
   };
 
-  if (loading) return <div className="h-screen flex items-center justify-center dark:bg-gray-900"><div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500"></div></div>;
+  // ✅ Loading Spinner Updated to Primary Theme Color
+  if (loading) return <div className="h-screen flex items-center justify-center dark:bg-gray-900"><div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary"></div></div>;
 
   if (user) {
     // Overlays
@@ -225,11 +219,12 @@ const AppContent = () => {
         {appView !== 'chat' && (
             <div className="fixed bottom-0 w-full z-50">
                 <div className="fixed bottom-0 w-full bg-white dark:bg-gray-900 border-t border-gray-100 dark:border-gray-800 p-2 pb-3 flex justify-around shadow-lg">
-                    <button onClick={() => setAppView('home')} className={`p-2 rounded-xl flex flex-col items-center gap-1 transition-colors ${appView === 'home' ? 'text-blue-600 dark:text-blue-400' : 'text-gray-400'}`}><Home size={24}/><span className="text-[10px] font-bold">Home</span></button>
-                    <button onClick={() => setAppView('friends')} className={`p-2 rounded-xl flex flex-col items-center gap-1 transition-colors ${appView === 'friends' ? 'text-blue-600 dark:text-blue-400' : 'text-gray-400'}`}><Users size={24}/><span className="text-[10px] font-bold">Friends</span></button>
-                    <button onClick={() => setAppView('search')} className={`p-2 rounded-xl flex flex-col items-center gap-1 transition-colors ${appView === 'search' ? 'text-blue-600 dark:text-blue-400' : 'text-gray-400'}`}><Search size={24}/><span className="text-[10px] font-bold">Search</span></button>
-                    <button onClick={() => setAppView('profile')} className={`p-2 rounded-xl flex flex-col items-center gap-1 transition-colors ${appView === 'profile' ? 'text-blue-600 dark:text-blue-400' : 'text-gray-400'}`}><User size={24}/><span className="text-[10px] font-bold">Profile</span></button>
-                    <button onClick={() => setAppView('menu')} className={`p-2 rounded-xl flex flex-col items-center gap-1 transition-colors ${appView === 'menu' ? 'text-blue-600 dark:text-blue-400' : 'text-gray-400'}`}><Menu size={24}/><span className="text-[10px] font-bold">Menu</span></button>
+                    {/* ✅ Bottom Navigation Active Color Updated to Primary (Dark Blue) */}
+                    <button onClick={() => setAppView('home')} className={`p-2 rounded-xl flex flex-col items-center gap-1 transition-colors ${appView === 'home' ? 'text-primary' : 'text-gray-400'}`}><Home size={24}/><span className="text-[10px] font-bold">Home</span></button>
+                    <button onClick={() => setAppView('friends')} className={`p-2 rounded-xl flex flex-col items-center gap-1 transition-colors ${appView === 'friends' ? 'text-primary' : 'text-gray-400'}`}><Users size={24}/><span className="text-[10px] font-bold">Friends</span></button>
+                    <button onClick={() => setAppView('search')} className={`p-2 rounded-xl flex flex-col items-center gap-1 transition-colors ${appView === 'search' ? 'text-primary' : 'text-gray-400'}`}><Search size={24}/><span className="text-[10px] font-bold">Search</span></button>
+                    <button onClick={() => setAppView('profile')} className={`p-2 rounded-xl flex flex-col items-center gap-1 transition-colors ${appView === 'profile' ? 'text-primary' : 'text-gray-400'}`}><User size={24}/><span className="text-[10px] font-bold">Profile</span></button>
+                    <button onClick={() => setAppView('menu')} className={`p-2 rounded-xl flex flex-col items-center gap-1 transition-colors ${appView === 'menu' ? 'text-primary' : 'text-gray-400'}`}><Menu size={24}/><span className="text-[10px] font-bold">Menu</span></button>
                 </div>
             </div>
         )}
