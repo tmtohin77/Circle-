@@ -6,7 +6,7 @@ import CreatePost from '../components/home/CreatePost';
 import StoryCircle from '../components/home/StoryCircle';
 import CommentModal from '../components/home/CommentModal';
 import NotificationsModal from '../components/notifications/NotificationsModal';
-import { Loader2, Bell, MessageCircle, Heart, Send, X, Trash2, Eye, MoreHorizontal } from 'lucide-react';
+import { Loader2, Bell, MessageCircle, Heart, Send, X, Trash2, Eye } from 'lucide-react';
 import { appLogo } from '../data/mockData';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
@@ -119,7 +119,15 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ onOpenChat, onViewProfile }) =>
       
       await supabase.storage.from('stories').upload(fileName, file);
       const { data } = supabase.storage.from('stories').getPublicUrl(fileName);
-      await supabase.from('stories').insert({ user_id: user?.id, image_url: data.publicUrl });
+      
+      const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
+
+      await supabase.from('stories').insert({ 
+        user_id: user?.id, 
+        image_url: data.publicUrl,
+        expires_at: expiresAt 
+      });
+      
       fetchStories();
     } catch (error) { console.error(error); } finally { setUploadingStory(false); }
   };
@@ -136,22 +144,28 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ onOpenChat, onViewProfile }) =>
     if (data) setViewers(data);
   };
 
-  // ✅ Fixed Story Deletion
-  const deleteStory = async (storyId: string) => {
+  const deleteStory = async (storyId: string, imageUrl: string) => {
     if (window.confirm("Delete this story? This cannot be undone.")) {
-        // 1. Delete from DB
-        const { error } = await supabase.from('stories').delete().eq('id', storyId);
-        
-        if (!error) {
-            setViewStory(null); // Close viewer
-            fetchStories(); // Refresh list
-        } else {
-            alert("Failed to delete story.");
+        try {
+            const { error } = await supabase.from('stories').delete().eq('id', storyId);
+            if (error) throw error;
+
+            if (imageUrl) {
+                const fileName = imageUrl.split('/').pop();
+                if (fileName) {
+                    await supabase.storage.from('stories').remove([fileName]);
+                }
+            }
+
+            setViewStory(null); 
+            fetchStories(); 
+        } catch (error: any) {
+            alert("Failed to delete story: " + error.message);
+            console.error(error);
         }
     }
   };
 
-  // ✅ Fixed Story Reply (Sends to Inbox)
   const handleSendReply = async (e?: React.FormEvent, customText?: string) => {
     e?.preventDefault();
     const text = customText || replyText;
@@ -162,10 +176,10 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ onOpenChat, onViewProfile }) =>
     try {
         const msgData = {
             sender_id: user?.id,
-            receiver_id: viewStory.userId, // Send to story owner
+            receiver_id: viewStory.userId,
             content: `Replied to story: ${text}`,
             type: 'text',
-            image_url: viewStory.url, // Attach story image context
+            image_url: viewStory.url,
             status: 'sent',
             created_at: new Date().toISOString()
         };
@@ -187,13 +201,15 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ onOpenChat, onViewProfile }) =>
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900 pb-24 transition-colors duration-300">
       
-      {/* Header */}
+      {/* Header (Circle & Dark Blue Theme) */}
       <div className="bg-white/80 dark:bg-gray-900/80 backdrop-blur-md p-4 sticky top-0 z-40 flex justify-between items-center border-b border-border/40">
         <div className="flex items-center gap-2">
-            <div className="w-9 h-9 bg-gradient-to-br from-blue-600 to-purple-600 rounded-xl p-[2px]">
+            {/* Logo Container: Dark Blue Gradient */}
+            <div className="w-9 h-9 bg-gradient-to-br from-primary to-blue-900 rounded-xl p-[2px]">
                <img src={appLogo} alt="Logo" className="w-full h-full bg-white rounded-lg object-contain" />
             </div>
-            <h1 className="text-xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-blue-600 to-purple-600">SocialConnect</h1>
+            {/* App Name: Circle */}
+            <h1 className="text-xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-primary to-blue-800 dark:from-blue-400 dark:to-blue-600">Circle</h1>
         </div>
         <div className="flex gap-3">
             <Button variant="ghost" size="icon" onClick={() => setShowNotifications(true)} className="rounded-full bg-gray-100/50 dark:bg-gray-800/50 hover:bg-gray-200 dark:hover:bg-gray-700 relative">
@@ -202,7 +218,8 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ onOpenChat, onViewProfile }) =>
             </Button>
             <Button variant="ghost" size="icon" onClick={onOpenChat} className="rounded-full bg-gray-100/50 dark:bg-gray-800/50 hover:bg-gray-200 dark:hover:bg-gray-700 relative">
                <MessageCircle size={20} className="text-gray-700 dark:text-gray-200"/>
-               <span className="absolute top-2 right-2 w-2 h-2 bg-blue-500 rounded-full"></span>
+               {/* Changed notification dot to match primary color */}
+               <span className="absolute top-2 right-2 w-2 h-2 bg-primary rounded-full"></span>
             </Button>
         </div>
       </div>
@@ -213,7 +230,7 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ onOpenChat, onViewProfile }) =>
             <div className="relative">
                 <StoryCircle user={{ name: "You", avatar: user?.avatar }} isAddStory onClick={() => storyInputRef.current?.click()} />
                 <input type="file" ref={storyInputRef} hidden accept="image/*,video/*" onChange={handleStoryUpload} />
-                {uploadingStory && <div className="absolute inset-0 bg-white/80 rounded-full flex items-center justify-center"><Loader2 className="animate-spin text-blue-600" size={24} /></div>}
+                {uploadingStory && <div className="absolute inset-0 bg-white/80 rounded-full flex items-center justify-center"><Loader2 className="animate-spin text-primary" size={24} /></div>}
             </div>
             {stories.map((story) => <StoryCircle key={story.id} user={story.users} onClick={() => handleViewStory(story)} />)}
         </div>
@@ -238,7 +255,7 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ onOpenChat, onViewProfile }) =>
       <CommentModal isOpen={showComments} onClose={() => setShowComments(false)} postId={selectedPostId} />
       <NotificationsModal isOpen={showNotifications} onClose={() => setShowNotifications(false)} onNavigate={(type, id) => { if (type === 'profile' && onViewProfile) onViewProfile(id); }} />
 
-      {/* ✅ Full Screen Story Viewer (Facebook Style) */}
+      {/* ✅ Full Screen Story Viewer */}
       {viewStory && (
         <div className="fixed inset-0 z-[100] bg-black flex flex-col justify-between animate-fade-in">
             {/* Progress Bar */}
@@ -251,7 +268,7 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ onOpenChat, onViewProfile }) =>
             {/* Header */}
             <div className="absolute top-4 left-0 right-0 px-4 flex justify-between items-center z-50">
                 <div className="flex items-center gap-3">
-                    <Avatar className="w-10 h-10 border-2 border-blue-500">
+                    <Avatar className="w-10 h-10 border-2 border-primary">
                         <AvatarImage src={viewStory.user?.avatar || user?.avatar} />
                         <AvatarFallback>U</AvatarFallback>
                     </Avatar>
@@ -262,7 +279,7 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ onOpenChat, onViewProfile }) =>
                 </div>
                 <div className="flex items-center gap-2">
                     {viewStory.isMine && (
-                        <button onClick={() => deleteStory(viewStory.id)} className="text-white hover:bg-white/20 p-2 rounded-full transition">
+                        <button onClick={() => deleteStory(viewStory.id, viewStory.url)} className="text-white hover:bg-white/20 p-2 rounded-full transition">
                             <Trash2 size={20} />
                         </button>
                     )}
@@ -281,7 +298,7 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ onOpenChat, onViewProfile }) =>
                 )}
             </div>
 
-            {/* ✅ Footer Controls (Facebook Style) */}
+            {/* ✅ Footer Controls */}
             <div className="absolute bottom-0 w-full p-4 bg-gradient-to-t from-black/80 to-transparent z-50 pb-8">
                 {viewStory.isMine ? (
                     <div className="flex justify-center items-center gap-2 text-white bg-white/10 backdrop-blur-md p-3 rounded-full mx-auto w-fit cursor-pointer hover:bg-white/20 transition">
