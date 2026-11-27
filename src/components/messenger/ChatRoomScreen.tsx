@@ -3,7 +3,7 @@ import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../context/AuthContext';
 import { 
   ArrowLeft, Send, Phone, Video, Loader2, Image as ImageIcon, Smile, X, Mic, StopCircle, 
-  Trash2, Pin, MoreVertical, Check, CheckCheck, Reply, Copy, Forward, Star, Download, Users 
+  Trash2, Pin, MoreVertical, Check, CheckCheck, Reply, Copy, Download
 } from 'lucide-react';
 import EmojiPicker from 'emoji-picker-react';
 import { formatDistanceToNow } from 'date-fns';
@@ -65,16 +65,12 @@ const ChatRoomScreen: React.FC<ChatRoomProps> = ({ receiver, onBack, onViewProfi
   useEffect(() => {
     if (!isGroup) return;
 
-    // Use the exact same channel name as in GroupCall.tsx
     const channelName = `group_call:${receiver.id}`;
-    
-    // Note: Don't track presence here, just listen
     const callChannel = supabase.channel(channelName);
 
     callChannel
         .on('presence', { event: 'sync' }, () => {
             const state = callChannel.presenceState();
-            // Count users present in the call channel
             const count = Object.keys(state).length;
             setActiveCallersCount(count);
         })
@@ -247,10 +243,10 @@ const ChatRoomScreen: React.FC<ChatRoomProps> = ({ receiver, onBack, onViewProfi
     const menuPositionClass = idx < 2 ? "top-8 origin-top" : "bottom-8 origin-bottom";
 
     return (
-        <div className={`flex ${isMe ? 'justify-end' : 'justify-start'} mb-2 group w-full relative items-end gap-2 px-2`}>
-            {!isMe && <Avatar className="w-6 h-6 mb-1 border border-border"><AvatarImage src={receiver.avatar}/><AvatarFallback>{receiver.name[0]}</AvatarFallback></Avatar>}
+        <div className={`flex ${isMe ? 'justify-end' : 'justify-start'} mb-2 group w-full relative items-end gap-1 sm:gap-2 px-1 sm:px-2`}>
+            {!isMe && <Avatar className="w-6 h-6 mb-1 border border-border shrink-0"><AvatarImage src={receiver.avatar}/><AvatarFallback>{receiver.name[0]}</AvatarFallback></Avatar>}
             
-            <div className={`relative max-w-[75%] rounded-2xl p-1 overflow-hidden shadow-sm transition-all ${isMe ? 'bg-blue-600 text-white rounded-br-sm' : 'bg-white dark:bg-gray-800 border border-border/40 text-foreground rounded-bl-sm'}`}>
+            <div className={`relative max-w-[80%] sm:max-w-[75%] rounded-2xl p-1 overflow-hidden shadow-sm transition-all ${isMe ? 'bg-primary text-primary-foreground rounded-br-sm' : 'bg-white dark:bg-gray-800 border border-border/40 text-foreground rounded-bl-sm'}`}>
                 {msg.is_pinned && <div className="absolute top-1 right-1 z-10"><Pin size={10} className="fill-current rotate-45" /></div>}
                 
                 {msg.image_url && msg.type === 'image' && (
@@ -262,16 +258,16 @@ const ChatRoomScreen: React.FC<ChatRoomProps> = ({ receiver, onBack, onViewProfi
                     />
                 )}
                 
-                {msg.type === 'audio' && (<div className="px-3 py-2 flex items-center gap-2 min-w-[200px]"><audio controls src={msg.image_url} className="h-8 w-full" /></div>)}
-                {msg.content && msg.type !== 'image' && msg.type !== 'audio' && (<div className="px-3 py-2 text-[15px] break-words whitespace-pre-wrap leading-relaxed">{msg.content}</div>)}
+                {msg.type === 'audio' && (<div className="px-2 sm:px-3 py-2 flex items-center gap-2 min-w-[200px] w-full max-w-[250px]"><audio controls src={msg.image_url} className="h-8 w-full" /></div>)}
+                {msg.content && msg.type !== 'image' && msg.type !== 'audio' && (<div className="px-3 py-2 text-[14px] sm:text-[15px] break-words whitespace-pre-wrap leading-relaxed">{msg.content}</div>)}
                 
-                <div className={`flex justify-end items-center gap-1 px-2 pb-1 text-[10px] ${isMe ? 'text-blue-200' : 'text-muted-foreground'}`}>
+                <div className={`flex justify-end items-center gap-1 px-2 pb-1 text-[10px] ${isMe ? 'text-primary-foreground/70' : 'text-muted-foreground'}`}>
                     <span>{new Date(msg.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
                     {isMe && !isGroup && (msg.status === 'seen' ? <CheckCheck size={12} strokeWidth={3} /> : <Check size={12} />)}
                 </div>
             </div>
 
-            <div className={`opacity-0 group-hover:opacity-100 transition-opacity self-center`}>
+            <div className={`opacity-0 group-hover:opacity-100 transition-opacity self-center shrink-0`}>
                  <button onClick={(e) => { e.stopPropagation(); setActiveMenuId(activeMenuId === msg.id ? null : msg.id); }} className="p-1 rounded-full hover:bg-gray-200 dark:hover:bg-gray-700 text-muted-foreground">
                     <MoreVertical size={16} />
                  </button>
@@ -290,7 +286,7 @@ const ChatRoomScreen: React.FC<ChatRoomProps> = ({ receiver, onBack, onViewProfi
                             <Copy size={16} /> Copy
                         </button>
                         <button onClick={() => handlePin(msg)} className="flex items-center gap-3 px-4 py-2.5 hover:bg-gray-100 dark:hover:bg-gray-700/50 w-full text-left transition-colors">
-                            <Star size={16} /> {msg.is_pinned ? 'Unstar' : 'Star'}
+                            <Pin size={16} /> {msg.is_pinned ? 'Unpin' : 'Pin'}
                         </button>
                         {isMe && (
                             <button onClick={() => handleUnsend(msg.id)} className="flex items-center gap-3 px-4 py-2.5 hover:bg-red-50 dark:hover:bg-red-900/20 text-red-500 w-full text-left transition-colors border-t border-border/50 mt-1">
@@ -308,130 +304,135 @@ const ChatRoomScreen: React.FC<ChatRoomProps> = ({ receiver, onBack, onViewProfi
     return <GroupCall groupId={receiver.id} onLeave={() => setIsGroupCallActive(false)} />;
   }
 
-  // ✅ Call Status Logic for Header
   const isCallOngoing = activeCallersCount > 0;
 
   return (
-    <div className="flex flex-col h-screen bg-[#EFE7DD] dark:bg-gray-950 fixed inset-0 z-[60] transition-colors font-sans">
-      <div className="bg-white dark:bg-gray-900 px-2 py-2 flex items-center justify-between shadow-sm border-b border-border/10 shrink-0 z-20">
-        <div className="flex items-center gap-1">
-            <Button variant="ghost" size="icon" onClick={onBack} className="rounded-full text-foreground"><ArrowLeft size={22} /></Button>
-            <div className="flex items-center gap-3 cursor-pointer ml-1" onClick={() => !isGroup && onViewProfile && onViewProfile(receiver.id)}>
-                <div className="relative">
-                    <Avatar className={`h-10 w-10 border border-border/20 ${isGroup ? 'rounded-xl' : ''}`}>
+    <div className="flex flex-col h-screen bg-[#EFE7DD] dark:bg-gray-950 fixed inset-0 z-[60] transition-colors font-sans max-w-screen-2xl mx-auto border-x border-border/10">
+      {/* Header */}
+      <div className="bg-white dark:bg-gray-900 px-1 sm:px-2 py-2 flex items-center justify-between shadow-sm border-b border-border/10 shrink-0 z-20 w-full">
+        <div className="flex items-center gap-1 min-w-0 flex-1">
+            <Button variant="ghost" size="icon" onClick={onBack} className="rounded-full text-foreground shrink-0"><ArrowLeft size={22} /></Button>
+            <div className="flex items-center gap-2 sm:gap-3 cursor-pointer ml-0 sm:ml-1 min-w-0" onClick={() => !isGroup && onViewProfile && onViewProfile(receiver.id)}>
+                <div className="relative shrink-0">
+                    <Avatar className={`h-9 w-9 sm:h-10 sm:w-10 border border-border/20 ${isGroup ? 'rounded-xl' : ''}`}>
                         <AvatarImage src={receiver.avatar} className="object-cover" />
                         <AvatarFallback>{receiver.name[0]}</AvatarFallback>
                     </Avatar>
-                    {!isGroup && isActive && <div className="absolute bottom-0 right-0 w-3 h-3 bg-green-500 border-2 border-white dark:border-gray-900 rounded-full"></div>}
+                    {!isGroup && isActive && <div className="absolute bottom-0 right-0 w-2.5 h-2.5 bg-green-500 border-2 border-white dark:border-gray-900 rounded-full"></div>}
                 </div>
-                <div>
-                    <h3 className="font-semibold text-base text-foreground leading-tight">{receiver.name}</h3>
+                <div className="min-w-0 pr-1">
+                    <h3 className="font-semibold text-sm sm:text-base text-foreground leading-tight truncate">{receiver.name}</h3>
                     {isGroup ? (
-                        <span className="text-xs text-muted-foreground flex items-center gap-1">
+                        <span className="text-[10px] sm:text-xs text-muted-foreground flex items-center gap-1 truncate">
                             {isCallOngoing ? <span className="text-red-500 font-bold animate-pulse flex items-center gap-1">● Live ({activeCallersCount})</span> : 'tap for info'}
                         </span>
                     ) : (
-                        <span className={`text-xs ${isActive ? 'text-green-600 font-medium' : 'text-muted-foreground'}`}>{isActive ? 'Online' : 'Offline'}</span>
+                        <span className={`text-[10px] sm:text-xs truncate ${isActive ? 'text-green-600 font-medium' : 'text-muted-foreground'}`}>{isActive ? 'Online' : 'Offline'}</span>
                     )}
                 </div>
             </div>
         </div>
         
-        <div className="flex items-center gap-1 pr-1 text-blue-600 dark:text-blue-400">
+        {/* Call Buttons - shrink-0 added so they don't get pushed out */}
+        <div className="flex items-center gap-1 pr-1 text-primary shrink-0">
             {isGroup ? (
-                // ✅ Join Button logic: If call is active, show GREEN button. Else show normal video icon.
                 <Button 
                     variant={isCallOngoing ? "default" : "ghost"} 
                     size={isCallOngoing ? "sm" : "icon"} 
                     onClick={() => setIsGroupCallActive(true)} 
-                    className={`rounded-full transition-all ${isCallOngoing ? 'bg-green-600 hover:bg-green-700 text-white animate-pulse px-4' : ''}`}
+                    className={`rounded-full transition-all ${isCallOngoing ? 'bg-green-600 hover:bg-green-700 text-white animate-pulse px-3 sm:px-4' : ''}`}
                 >
                     {isCallOngoing ? (
-                        <span className="flex items-center gap-2 font-bold">Join <Video size={18} /></span>
+                        <span className="flex items-center gap-1 sm:gap-2 font-bold text-xs sm:text-sm">Join <Video size={16} /></span>
                     ) : (
-                        <Video size={24} />
+                        <Video size={22} />
                     )}
                 </Button>
             ) : (
                 <>
-                    <Button variant="ghost" size="icon" onClick={() => onStartCall && onStartCall(false)} className="rounded-full"><Phone size={22}/></Button>
-                    <Button variant="ghost" size="icon" onClick={() => onStartCall && onStartCall(true)} className="rounded-full"><Video size={24}/></Button>
+                    <Button variant="ghost" size="icon" onClick={() => onStartCall && onStartCall(false)} className="rounded-full shrink-0"><Phone size={20} className="sm:w-6 sm:h-6"/></Button>
+                    <Button variant="ghost" size="icon" onClick={() => onStartCall && onStartCall(true)} className="rounded-full shrink-0"><Video size={22} className="sm:w-6 sm:h-6"/></Button>
                 </>
             )}
         </div>
       </div>
 
+      {/* Messages Area */}
       <div 
-        className="flex-1 overflow-y-auto p-4 bg-[url('https://user-images.githubusercontent.com/15075759/28719144-86dc0f70-73b1-11e7-911d-60d70fcded21.png')] dark:bg-none bg-repeat bg-center"
+        className="flex-1 overflow-y-auto p-2 sm:p-4 bg-[url('https://user-images.githubusercontent.com/15075759/28719144-86dc0f70-73b1-11e7-911d-60d70fcded21.png')] dark:bg-none bg-repeat bg-center w-full"
         onClick={() => {setShowEmoji(false); setActiveMenuId(null);}}
       >
-        <div className="space-y-1">
+        <div className="space-y-1 max-w-4xl mx-auto">
             {messages.map((msg, idx) => <React.Fragment key={idx}>{renderMessageContent(msg, msg.sender_id === user?.id, idx)}</React.Fragment>)}
             <div ref={messagesEndRef} />
         </div>
       </div>
 
-      <div className="p-2 bg-gray-50 dark:bg-gray-900 border-t border-border/20 shrink-0 relative flex flex-col gap-2">
+      {/* Input Area - THIS IS WHERE THE MAIN FIX IS */}
+      <div className="p-1 sm:p-2 bg-gray-50 dark:bg-gray-900 border-t border-border/20 shrink-0 relative flex flex-col gap-2 w-full max-w-4xl mx-auto">
         {replyingTo && (
-            <div className="mx-2 p-2 bg-white dark:bg-gray-800 rounded-lg border-l-4 border-blue-500 shadow-sm flex justify-between items-center animate-slide-up">
-                <div className="flex-1 overflow-hidden">
-                    <p className="text-xs font-bold text-blue-500 mb-0.5">Replying to message</p>
+            <div className="mx-2 p-2 bg-white dark:bg-gray-800 rounded-lg border-l-4 border-primary shadow-sm flex justify-between items-center animate-slide-up">
+                <div className="flex-1 overflow-hidden min-w-0">
+                    <p className="text-xs font-bold text-primary mb-0.5">Replying to message</p>
                     <p className="text-sm text-foreground truncate">{replyingTo.content || 'Attachment'}</p>
                 </div>
-                <button onClick={() => setReplyingTo(null)} className="p-1 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-full">
+                <button onClick={() => setReplyingTo(null)} className="p-1 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-full shrink-0">
                     <X size={16} />
                 </button>
             </div>
         )}
 
         {imagePreview && (
-            <div className="absolute bottom-20 left-4 bg-white dark:bg-gray-800 p-2 rounded-xl shadow-lg border border-border z-10 animate-slide-up">
-                <img src={imagePreview} className="h-24 w-auto rounded-lg object-cover" />
+            <div className="absolute bottom-20 left-2 sm:left-4 bg-white dark:bg-gray-800 p-2 rounded-xl shadow-lg border border-border z-10 animate-slide-up">
+                <img src={imagePreview} className="h-20 sm:h-24 w-auto rounded-lg object-cover" />
                 <button onClick={() => {setSelectedImage(null); setImagePreview(null);}} className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full p-1 shadow-md hover:bg-red-600 transition"><X size={12}/></button>
             </div>
         )}
         
-        {showEmoji && <div className="absolute bottom-20 left-2 z-50 shadow-xl rounded-2xl overflow-hidden animate-fade-in"><EmojiPicker onEmojiClick={(e) => setNewMessage(prev => prev + e.emoji)} height={300} width={300} /></div>}
+        {showEmoji && <div className="absolute bottom-16 sm:bottom-20 left-1 sm:left-2 z-50 shadow-xl rounded-2xl overflow-hidden animate-fade-in"><EmojiPicker onEmojiClick={(e) => setNewMessage(prev => prev + e.emoji)} height={300} width={280} /></div>}
 
-        <div className="flex items-end gap-2">
-            <div className="flex-1 bg-white dark:bg-gray-800 rounded-[24px] border border-border/10 shadow-sm flex items-center px-1 py-1">
-                <Button type="button" variant="ghost" size="icon" onClick={() => setShowEmoji(!showEmoji)} className="text-gray-500 hover:text-yellow-500 rounded-full h-10 w-10 shrink-0">
-                    <Smile size={24} />
+        <div className="flex items-end gap-1 sm:gap-2 w-full px-1">
+            {/* min-w-0 added to flex-1 container so it doesn't push the send button out */}
+            <div className="flex-1 min-w-0 bg-white dark:bg-gray-800 rounded-[24px] border border-border/10 shadow-sm flex items-center px-1 py-1">
+                <Button type="button" variant="ghost" size="icon" onClick={() => setShowEmoji(!showEmoji)} className="text-gray-500 hover:text-yellow-500 rounded-full h-9 w-9 sm:h-10 sm:w-10 shrink-0">
+                    <Smile size={20} className="sm:w-6 sm:h-6" />
                 </Button>
                 
                 <input 
                     value={newMessage} 
                     onChange={(e) => setNewMessage(e.target.value)} 
                     placeholder={isRecording ? `Recording... ${Math.floor(recordingDuration / 60)}:${(recordingDuration % 60).toString().padStart(2, '0')}` : "Message"} 
-                    className={`flex-1 bg-transparent px-2 py-3 focus:outline-none text-[15px] text-foreground placeholder:text-muted-foreground ${isRecording ? 'text-red-500 font-bold animate-pulse' : ''}`} 
+                    className={`flex-1 min-w-0 bg-transparent px-1 sm:px-2 py-2 sm:py-3 focus:outline-none text-[14px] sm:text-[15px] text-foreground placeholder:text-muted-foreground ${isRecording ? 'text-red-500 font-bold animate-pulse' : ''}`} 
                     disabled={isRecording}
                     onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) handleSendMessage(e); }}
                 />
 
-                <Button type="button" variant="ghost" size="icon" onClick={() => fileInputRef.current?.click()} className="text-gray-500 hover:text-green-500 rounded-full h-10 w-10 shrink-0 -mr-1">
-                    <ImageIcon size={22} strokeWidth={2} />
+                <Button type="button" variant="ghost" size="icon" onClick={() => fileInputRef.current?.click()} className="text-gray-500 hover:text-green-500 rounded-full h-9 w-9 sm:h-10 sm:w-10 shrink-0 -mr-1">
+                    <ImageIcon size={20} strokeWidth={2} className="sm:w-6 sm:h-6" />
                 </Button>
                 <input type="file" ref={fileInputRef} hidden accept="image/*" onChange={handleImageSelect} />
             </div>
 
-            <div className="pb-1">
+            {/* shrink-0 added to the Send/Mic button wrapper so it always stays on screen */}
+            <div className="pb-0.5 sm:pb-1 shrink-0">
                 {newMessage.trim() || selectedImage ? (
-                    <Button onClick={handleSendMessage} disabled={sending} className="rounded-full w-11 h-11 p-0 bg-blue-600 hover:bg-blue-700 text-white shadow-md transition-all active:scale-95 flex items-center justify-center">
-                        {sending ? <Loader2 size={20} className="animate-spin"/> : <Send size={20} className="ml-0.5"/>}
+                    <Button onClick={handleSendMessage} disabled={sending} className="rounded-full w-10 h-10 sm:w-11 sm:h-11 p-0 bg-primary hover:bg-primary/90 text-primary-foreground shadow-md transition-all active:scale-95 flex items-center justify-center">
+                        {sending ? <Loader2 size={18} className="animate-spin"/> : <Send size={18} className="ml-0.5 sm:w-5 sm:h-5"/>}
                     </Button>
                 ) : (
                     <Button 
                         type="button" 
                         onClick={toggleRecording} 
-                        className={`rounded-full w-11 h-11 p-0 shadow-md transition-all duration-300 flex items-center justify-center ${isRecording ? 'bg-red-500 scale-110 animate-pulse ring-4 ring-red-200' : 'bg-blue-600 hover:bg-blue-700 text-white'}`}
+                        className={`rounded-full w-10 h-10 sm:w-11 sm:h-11 p-0 shadow-md transition-all duration-300 flex items-center justify-center ${isRecording ? 'bg-red-500 scale-110 animate-pulse ring-4 ring-red-200' : 'bg-primary hover:bg-primary/90 text-primary-foreground'}`}
                     >
-                        {isRecording ? <StopCircle size={20} className="text-white"/> : <Mic size={20} className="text-white"/>}
+                        {isRecording ? <StopCircle size={18} className="text-white sm:w-5 sm:h-5"/> : <Mic size={18} className="text-white sm:w-5 sm:h-5"/>}
                     </Button>
                 )}
             </div>
         </div>
       </div>
 
+      {/* Full Screen Image Viewer */}
       {viewImage && (
         <div className="fixed inset-0 z-[100] bg-black/95 flex items-center justify-center animate-fade-in" onClick={() => setViewImage(null)}>
             <img src={viewImage} className="max-w-full max-h-full object-contain" />
