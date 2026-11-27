@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, type ReactNode } from 'react';
+import React, { createContext, useContext, useState, useEffect, useRef, type ReactNode } from 'react';
 import { supabase } from '../lib/supabase';
 import { avatars } from '../data/mockData';
 import Peer from 'peerjs';
@@ -25,12 +25,23 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-// ✅ FREE STUN Servers (For connecting different networks)
+// ✅ FREE STUN & TURN Servers (For connecting across different networks)
 const peerConfig = {
   config: {
     iceServers: [
       { urls: 'stun:stun.l.google.com:19302' },
-      { urls: 'stun:global.stun.twilio.com:3478' }
+      { urls: 'stun:global.stun.twilio.com:3478' },
+      // TURN Server for mobile networks and strict NATs
+      {
+        urls: 'turn:openrelay.metered.ca:80',
+        username: 'openrelayproject',
+        credential: 'openrelayproject'
+      },
+      {
+        urls: 'turn:openrelay.metered.ca:443',
+        username: 'openrelayproject',
+        credential: 'openrelayproject'
+      }
     ]
   }
 };
@@ -40,6 +51,9 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   const [loading, setLoading] = useState(true);
   const [onlineUsers, setOnlineUsers] = useState<Set<string>>(new Set());
   const [peer, setPeer] = useState<Peer | null>(null);
+  
+  // Presence channel ref for cleanup
+  const presenceChannelRef = useRef<any>(null);
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
@@ -58,25 +72,62 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       } else {
         setUser(null);
         setLoading(false);
+        cleanupPresence();
       }
     });
 
-    return () => subscription.unsubscribe();
+    return () => {
+        subscription.unsubscribe();
+        cleanupPresence();
+    };
   }, []);
 
   useEffect(() => {
     if (user) {
-      // ✅ Using Config with STUN servers
+      // ✅ Initialize PeerJS with TURN servers
       const newPeer = new Peer(user.id, peerConfig);
+      
+      // Handle PeerJS errors (like 406 ID taken, or network drops)
+      newPeer.on('error', (err) => {
+        console.error('PeerJS Error:', err);
+        if (err.type === 'unavailable-id') {
+            console.warn('Peer ID is already taken. Please refresh.');
+        } else if (err.type === 'network') {
+            console.warn('PeerJS Network Error. Trying to reconnect...');
+            setTimeout(() => newPeer.reconnect(), 3000);
+        }
+      });
+
+      // Auto-reconnect if disconnected
+      newPeer.on('disconnected', () => {
+        console.log('PeerJS disconnected. Reconnecting...');
+        newPeer.reconnect();
+      });
+
       setPeer(newPeer);
-      return () => { newPeer.destroy(); };
+
+      return () => { 
+          newPeer.destroy(); 
+          setPeer(null);
+      };
     }
   }, [user]);
 
+  const cleanupPresence = () => {
+      if (presenceChannelRef.current) {
+          supabase.removeChannel(presenceChannelRef.current);
+          presenceChannelRef.current = null;
+      }
+  };
+
   const setupPresence = (userId: string) => {
+    cleanupPresence(); // Remove old channel if exists
+    
     const room = supabase.channel('online-users', {
       config: { presence: { key: userId } },
     });
+
+    presenceChannelRef.current = room;
 
     room.on('presence', { event: 'sync' }, () => {
         const newState = room.presenceState();
@@ -141,7 +192,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
   const logout = async () => {
     await supabase.auth.signOut();
-    supabase.removeAllChannels();
+    cleanupPresence();
     if (peer) peer.destroy();
     setOnlineUsers(new Set());
     setUser(null);
