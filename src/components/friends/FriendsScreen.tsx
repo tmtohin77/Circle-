@@ -67,12 +67,13 @@ const FriendsScreen: React.FC<FriendsProps> = ({ onViewProfile }) => {
 
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900 pb-24 animate-fade-in">
+      {/* Header */}
       <div className="bg-white dark:bg-gray-800 p-4 sticky top-0 z-10 shadow-sm border-b border-border/40 flex justify-between items-center">
-        <h1 className="text-xl font-bold text-foreground">
+        <h1 className="text-xl font-bold text-foreground truncate pr-2">
             {viewMode === 'main' ? 'Friends & Suggestions' : 'Sent Requests'}
         </h1>
         
-        <div className="relative">
+        <div className="relative shrink-0">
             <Button variant="ghost" size="icon" onClick={() => setShowMenu(!showMenu)}>
                 <MoreVertical size={20} />
             </Button>
@@ -96,23 +97,23 @@ const FriendsScreen: React.FC<FriendsProps> = ({ onViewProfile }) => {
         </div>
       </div>
 
-      <div className="p-4 space-y-6">
+      <div className="p-4 space-y-6 max-w-3xl mx-auto">
         {/* Sent Requests View */}
         {viewMode === 'sent_requests' && (
             <div className="space-y-3">
                 {sentRequests.length === 0 ? <p className="text-center text-muted-foreground mt-10">No sent requests pending.</p> : sentRequests.map(u => (
-                    <Card key={u.id} className="flex items-center justify-between p-3 border-none shadow-sm hover:shadow-md transition-shadow">
-                        <div className="flex items-center gap-3 cursor-pointer" onClick={() => onViewProfile(u.id)}>
-                            <Avatar>
+                    <Card key={u.id} className="flex items-center justify-between p-3 border-none shadow-sm hover:shadow-md transition-shadow gap-2">
+                        <div className="flex items-center gap-3 cursor-pointer min-w-0 flex-1" onClick={() => onViewProfile(u.id)}>
+                            <Avatar className="shrink-0">
                                 <AvatarImage src={u.avatar} />
                                 <AvatarFallback>{u.name[0]}</AvatarFallback>
                             </Avatar>
-                            <div>
-                                <h3 className="font-bold text-sm text-foreground">{u.name}</h3>
-                                <p className="text-xs text-muted-foreground">Request pending</p>
+                            <div className="min-w-0">
+                                <h3 className="font-bold text-sm text-foreground truncate">{u.name}</h3>
+                                <p className="text-xs text-muted-foreground truncate">Request pending</p>
                             </div>
                         </div>
-                        <Button variant="secondary" size="sm" onClick={() => handleDelete(u.friendship_id)} className="gap-1 h-8">
+                        <Button variant="secondary" size="sm" onClick={() => handleDelete(u.friendship_id)} className="gap-1 h-8 shrink-0">
                             <X size={14}/> Cancel
                         </Button>
                     </Card>
@@ -128,19 +129,20 @@ const FriendsScreen: React.FC<FriendsProps> = ({ onViewProfile }) => {
                         <h3 className="font-bold text-muted-foreground mb-3 uppercase text-xs tracking-wider">Friend Requests</h3>
                         <div className="space-y-3">
                             {requests.map(u => (
-                                <Card key={u.id} className="flex items-center justify-between p-3 border-none shadow-sm hover:shadow-md transition-shadow">
-                                    <div className="flex items-center gap-3 cursor-pointer" onClick={() => onViewProfile(u.id)}>
-                                        <Avatar>
+                                <Card key={u.id} className="flex items-center justify-between p-3 border-none shadow-sm hover:shadow-md transition-shadow gap-2">
+                                    <div className="flex items-center gap-3 cursor-pointer min-w-0 flex-1" onClick={() => onViewProfile(u.id)}>
+                                        <Avatar className="shrink-0">
                                             <AvatarImage src={u.avatar} />
                                             <AvatarFallback>{u.name[0]}</AvatarFallback>
                                         </Avatar>
-                                        <div>
-                                            <h3 className="font-bold text-sm text-foreground">{u.name}</h3>
-                                            <p className="text-xs text-muted-foreground">wants to be friends</p>
+                                        <div className="min-w-0">
+                                            <h3 className="font-bold text-sm text-foreground truncate">{u.name}</h3>
+                                            <p className="text-xs text-muted-foreground truncate">wants to be friends</p>
                                         </div>
                                     </div>
-                                    <div className="flex gap-2">
-                                        <Button size="sm" onClick={() => handleAccept(u.friendship_id)} className="bg-blue-600 hover:bg-blue-700 h-8">Confirm</Button>
+                                    <div className="flex gap-2 shrink-0">
+                                        {/* ✅ Updated to Primary Theme Color */}
+                                        <Button size="sm" onClick={() => handleAccept(u.friendship_id)} className="bg-primary hover:bg-primary/90 h-8">Confirm</Button>
                                         <Button variant="secondary" size="sm" onClick={() => handleDelete(u.friendship_id)} className="h-8">Delete</Button>
                                     </div>
                                 </Card>
@@ -153,18 +155,19 @@ const FriendsScreen: React.FC<FriendsProps> = ({ onViewProfile }) => {
                     <h3 className="font-bold text-muted-foreground mb-3 uppercase text-xs tracking-wider">People You May Know</h3>
                     <div className="space-y-3">
                         {suggestions.map(u => (
-                            <Card key={u.id} className="flex items-center justify-between p-3 border-none shadow-sm hover:shadow-md transition-shadow">
-                                <div className="flex items-center gap-3 cursor-pointer" onClick={() => onViewProfile(u.id)}>
-                                    <Avatar>
+                            <Card key={u.id} className="flex items-center justify-between p-3 border-none shadow-sm hover:shadow-md transition-shadow gap-2">
+                                <div className="flex items-center gap-3 cursor-pointer min-w-0 flex-1" onClick={() => onViewProfile(u.id)}>
+                                    <Avatar className="shrink-0">
                                         <AvatarImage src={u.avatar} />
                                         <AvatarFallback>{u.name[0]}</AvatarFallback>
                                     </Avatar>
-                                    <div>
-                                        <h3 className="font-bold text-sm text-foreground">{u.name}</h3>
-                                        <p className="text-xs text-muted-foreground">Suggested for you</p>
+                                    <div className="min-w-0">
+                                        <h3 className="font-bold text-sm text-foreground truncate">{u.name}</h3>
+                                        <p className="text-xs text-muted-foreground truncate">Suggested for you</p>
                                     </div>
                                 </div>
-                                <Button size="sm" variant="outline" onClick={() => sendRequest(u.id)} className="gap-1 h-9 border-blue-200 text-blue-600 hover:bg-blue-50 hover:text-blue-700 dark:border-blue-900 dark:hover:bg-blue-900/30">
+                                {/* ✅ Updated Add Button to Primary Theme Color */}
+                                <Button size="sm" variant="outline" onClick={() => sendRequest(u.id)} className="gap-1 h-9 border-primary/20 text-primary hover:bg-primary/10 hover:text-primary dark:border-primary/40 dark:hover:bg-primary/20 shrink-0">
                                     <UserPlus size={16}/> Add
                                 </Button>
                             </Card>
