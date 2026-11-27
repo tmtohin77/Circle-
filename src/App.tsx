@@ -18,7 +18,6 @@ import { appLogo } from './data/mockData';
 import { Home, Search, User, Menu, Users } from 'lucide-react';
 import { playSound } from './lib/sounds';
 
-// ✅ Welcome Screen Updated (Dark Blue Theme & New Name)
 const WelcomeScreen = ({ onLogin, onRegister }: any) => (
   <div className="min-h-screen bg-gradient-to-br from-primary to-blue-950 flex flex-col items-center justify-center p-6 text-white text-center animate-fade-in">
     <div className="bg-white p-4 rounded-3xl shadow-2xl mb-8 animate-bounce-slow">
@@ -47,10 +46,9 @@ const AppContent = () => {
   const [isVideoCall, setIsVideoCall] = useState(true);
   
   const callStartTime = useRef<number | null>(null);
-  const currentCallerId = useRef<string | null>(null); // The other person's ID
+  const currentCallerId = useRef<string | null>(null);
   const ringtoneRef = useRef<HTMLAudioElement | null>(null);
 
-  // 1. Listen for Incoming Peer Calls
   useEffect(() => {
     if (!peer) return;
     
@@ -62,20 +60,19 @@ const AppContent = () => {
         isVideo: call.metadata?.isVideo,
         callerName: call.metadata?.callerName || "Unknown"
       });
-      currentCallerId.current = call.peer; // Store who is calling
+      currentCallerId.current = call.peer;
     });
 
     return () => { peer.off('call'); };
   }, [peer]);
 
-  // 2. ✅ Listen for "Hangup" Signals via Supabase Realtime
   useEffect(() => {
     if (!user) return;
 
     const channel = supabase.channel('call_signaling')
       .on('broadcast', { event: 'hangup' }, ({ payload }) => {
         if (payload.to === user.id) {
-          endCallLogic(false); // false = Don't send signal back (to avoid loop)
+          endCallLogic(false);
         }
       })
       .subscribe();
@@ -91,10 +88,10 @@ const AppContent = () => {
       setMyStream(stream);
       setIsVideoCall(incomingCall.isVideo);
       
-      incomingCall.call.answer(stream); // Answer the call
+      incomingCall.call.answer(stream);
       
       callStartTime.current = Date.now();
-      currentCallerId.current = incomingCall.callerId; // Store caller ID
+      currentCallerId.current = incomingCall.callerId;
 
       incomingCall.call.on('stream', (remoteStream: MediaStream) => setRemoteStream(remoteStream));
       incomingCall.call.on('close', () => endCallLogic(false));
@@ -102,20 +99,39 @@ const AppContent = () => {
       
       setActiveCall(incomingCall.call);
       setIncomingCall(null);
-    } catch (err) { console.error(err); endCallLogic(true); }
+    } catch (err: any) { 
+        console.error("Answer Call Error:", err); 
+        if (err.name === 'NotFoundError') {
+            alert("No camera or microphone found on this device.");
+        } else if (err.name === 'NotAllowedError') {
+            alert("Permission denied. Please allow camera/mic access in settings.");
+        } else {
+            alert(`Failed to answer call: ${err.message}`);
+        }
+        endCallLogic(true); 
+    }
   };
 
   const startCall = async (receiverId: string, isVideo: boolean) => {
-    if (!peer) return;
+    if (!peer) {
+        alert("Connecting to PeerJS server. Please wait a moment.");
+        return;
+    }
     setIsVideoCall(isVideo);
     ringtoneRef.current = playSound('calling');
+    
     try {
+      // ✅ ডিভাইস চেক (ক্যামেরা/মাইক আছে কিনা)
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          throw new Error("Your browser does not support media devices.");
+      }
+
       const stream = await navigator.mediaDevices.getUserMedia({ video: isVideo, audio: true });
       setMyStream(stream);
       
       const call = peer.call(receiverId, stream, { metadata: { isVideo, callerName: user?.name } });
       callStartTime.current = Date.now();
-      currentCallerId.current = receiverId; // Store receiver ID
+      currentCallerId.current = receiverId;
 
       call.on('stream', (remoteStream: MediaStream) => {
         if (ringtoneRef.current) { ringtoneRef.current.pause(); ringtoneRef.current = null; }
@@ -125,10 +141,20 @@ const AppContent = () => {
       call.on('error', () => endCallLogic(false));
       
       setActiveCall(call);
-    } catch (err) { 
-        console.error(err); 
-        alert('Camera/Mic permission needed'); 
+    } catch (err: any) { 
+        console.error("Start Call Error:", err); 
         if (ringtoneRef.current) { ringtoneRef.current.pause(); ringtoneRef.current = null; }
+        
+        // ✅ আসল এররটি কি, তার উপর ভিত্তি করে মেসেজ দেখানো
+        if (err.name === 'NotFoundError' || err.name === 'DevicesNotFoundError') {
+            alert("No camera or microphone found. Please check your device hardware.");
+        } else if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError') {
+            alert("Camera/Mic permission denied. Please allow access in your browser settings.");
+        } else if (err.name === 'NotReadableError' || err.name === 'TrackStartError') {
+            alert("Camera or Mic is already in use by another app (like WhatsApp or Zoom).");
+        } else {
+            alert(`Call Failed: ${err.message}`);
+        }
     }
   };
 
@@ -186,15 +212,12 @@ const AppContent = () => {
     else setViewProfileId(userId);
   };
 
-  // ✅ Loading Spinner Updated to Primary Theme Color
   if (loading) return <div className="h-screen flex items-center justify-center dark:bg-gray-900"><div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary"></div></div>;
 
   if (user) {
-    // Overlays
     if (incomingCall) return <IncomingCallOverlay callerName={incomingCall.callerName} isVideo={incomingCall.isVideo} onAccept={answerCall} onReject={() => { endCallLogic(true); }} />;
     if (activeCall) return <CallOverlay stream={myStream} remoteStream={remoteStream} onEndCall={() => endCallLogic(true)} isVideo={isVideoCall} callerName={selectedChatUser?.name || "User"} />;
     
-    // Chat & Profile Views
     if (selectedChatUser) return <ChatRoomScreen receiver={selectedChatUser} onBack={() => setSelectedChatUser(null)} onViewProfile={(id) => { setSelectedChatUser(null); handleViewProfile(id); }} onStartCall={(video) => startCall(selectedChatUser.id, video)} />;
     if (viewProfileId) return <UserProfile userId={viewProfileId} onBack={() => setViewProfileId(null)} onMessage={(u) => { setViewProfileId(null); setSelectedChatUser(u); }} />;
 
@@ -219,7 +242,6 @@ const AppContent = () => {
         {appView !== 'chat' && (
             <div className="fixed bottom-0 w-full z-50">
                 <div className="fixed bottom-0 w-full bg-white dark:bg-gray-900 border-t border-gray-100 dark:border-gray-800 p-2 pb-3 flex justify-around shadow-lg">
-                    {/* ✅ Bottom Navigation Active Color Updated to Primary (Dark Blue) */}
                     <button onClick={() => setAppView('home')} className={`p-2 rounded-xl flex flex-col items-center gap-1 transition-colors ${appView === 'home' ? 'text-primary' : 'text-gray-400'}`}><Home size={24}/><span className="text-[10px] font-bold">Home</span></button>
                     <button onClick={() => setAppView('friends')} className={`p-2 rounded-xl flex flex-col items-center gap-1 transition-colors ${appView === 'friends' ? 'text-primary' : 'text-gray-400'}`}><Users size={24}/><span className="text-[10px] font-bold">Friends</span></button>
                     <button onClick={() => setAppView('search')} className={`p-2 rounded-xl flex flex-col items-center gap-1 transition-colors ${appView === 'search' ? 'text-primary' : 'text-gray-400'}`}><Search size={24}/><span className="text-[10px] font-bold">Search</span></button>
