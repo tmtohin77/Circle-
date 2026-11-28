@@ -76,31 +76,36 @@ const ChatListScreen: React.FC<ChatListProps> = ({ onSelectUser, onBack }) => {
 
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900 pb-20 animate-fade-in transition-colors">
-      <div className="sticky top-0 bg-white/80 dark:bg-gray-900/80 backdrop-blur-md z-10 px-4 py-3 border-b border-border/40">
-        <div className="flex items-center justify-between mb-4">
-            <div className="flex items-center gap-3">
-                <Button variant="ghost" size="icon" onClick={onBack} className="rounded-full">
-                    <ArrowLeft size={22} />
+      {/* ✅ Header Container with max-width for desktop */}
+      <div className="sticky top-0 bg-white/80 dark:bg-gray-900/80 backdrop-blur-md z-10 border-b border-border/40">
+        <div className="max-w-3xl mx-auto px-4 py-3 w-full">
+            <div className="flex items-center justify-between mb-4">
+                <div className="flex items-center gap-3">
+                    <Button variant="ghost" size="icon" onClick={onBack} className="rounded-full">
+                        <ArrowLeft size={22} />
+                    </Button>
+                    <h1 className="text-2xl font-bold text-foreground">Messages</h1>
+                </div>
+                {/* ✅ Updated to Primary Theme */}
+                <Button variant="secondary" size="icon" onClick={() => setShowCreateGroup(true)} className="rounded-full bg-primary/10 text-primary hover:bg-primary/20 dark:bg-primary/20">
+                    <Users size={20} />
                 </Button>
-                <h1 className="text-2xl font-bold text-foreground">Messages</h1>
             </div>
-            <Button variant="secondary" size="icon" onClick={() => setShowCreateGroup(true)} className="rounded-full bg-blue-50 text-blue-600 hover:bg-blue-100 dark:bg-blue-900/20">
-                <Users size={20} />
-            </Button>
-        </div>
-        <div className="relative">
-          <Search className="absolute left-3 top-3.5 text-muted-foreground" size={18} />
-          <Input 
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            type="text" 
-            placeholder="Search chats..." 
-            className="pl-10 h-11 bg-gray-100 dark:bg-gray-800 border-none rounded-2xl" 
-          />
+            <div className="relative">
+              <Search className="absolute left-3 top-3.5 text-muted-foreground" size={18} />
+              <Input 
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                type="text" 
+                placeholder="Search chats..." 
+                className="pl-10 h-11 bg-gray-100 dark:bg-gray-800 border-none rounded-2xl focus-visible:ring-1 focus-visible:ring-primary" 
+              />
+            </div>
         </div>
       </div>
 
-      <div className="p-2 space-y-1">
+      {/* ✅ List Container with max-width */}
+      <div className="max-w-3xl mx-auto p-2 sm:p-4 space-y-1 w-full">
         {loading ? (
           <div className="flex justify-center mt-10"><Loader2 className="animate-spin text-primary"/></div>
         ) : filteredItems.length === 0 ? (
@@ -110,9 +115,10 @@ const ChatListScreen: React.FC<ChatListProps> = ({ onSelectUser, onBack }) => {
           </div>
         ) : (
           filteredItems.map(item => (
-            <div key={item.id} onClick={() => onSelectUser(item)} className="flex items-center gap-4 p-3 hover:bg-white dark:hover:bg-gray-800 hover:shadow-sm rounded-2xl cursor-pointer transition-all group">
-              <div className="relative">
-                 <Avatar className={`w-14 h-14 border-2 border-white dark:border-gray-800 ${item.type === 'group' ? 'rounded-xl' : ''}`}>
+            <div key={item.id} onClick={() => onSelectUser(item)} className="flex items-center gap-3 sm:gap-4 p-3 hover:bg-white dark:hover:bg-gray-800 hover:shadow-sm rounded-2xl cursor-pointer transition-all group">
+              {/* shrink-0 added so avatar doesn't get squished */}
+              <div className="relative shrink-0">
+                 <Avatar className={`w-12 h-12 sm:w-14 sm:h-14 border-2 border-white dark:border-gray-800 ${item.type === 'group' ? 'rounded-xl' : ''}`}>
                     <AvatarImage src={item.avatar} className="object-cover" />
                     <AvatarFallback>{item.name[0]}</AvatarFallback>
                  </Avatar>
@@ -125,17 +131,19 @@ const ChatListScreen: React.FC<ChatListProps> = ({ onSelectUser, onBack }) => {
               <div className="flex-1 min-w-0">
                  <div className="flex justify-between items-center mb-0.5">
                     <h3 className="font-bold text-foreground truncate">{item.name}</h3>
-                    <span className="text-[10px] text-muted-foreground whitespace-nowrap ml-2">
+                    {/* whitespace-nowrap and shrink-0 added so time doesn't get pushed out */}
+                    <span className="text-[10px] text-muted-foreground whitespace-nowrap shrink-0 ml-2">
                         {item.lastTime ? formatDistanceToNow(new Date(item.lastTime), { addSuffix: false }).replace('about ', '') : ''}
                     </span>
                  </div>
                  
                  <p className={`text-sm truncate flex items-center gap-1 ${item.msgType?.includes('call') ? 'text-foreground' : 'text-muted-foreground'}`}>
-                    {item.msgType === 'call_missed' ? <PhoneMissed size={14} className="text-red-500"/> : 
-                     item.msgType === 'call_video' ? <Video size={14} className="text-blue-500"/> :
-                     item.msgType === 'call_audio' ? <Phone size={14} className="text-blue-500"/> : null}
+                    {/* ✅ Updated Call Icons to Primary Theme */}
+                    {item.msgType === 'call_missed' ? <PhoneMissed size={14} className="text-red-500 shrink-0"/> : 
+                     item.msgType === 'call_video' ? <Video size={14} className="text-primary shrink-0"/> :
+                     item.msgType === 'call_audio' ? <Phone size={14} className="text-primary shrink-0"/> : null}
                     
-                    {item.lastMessage}
+                    <span className="truncate">{item.lastMessage}</span>
                  </p>
               </div>
             </div>
