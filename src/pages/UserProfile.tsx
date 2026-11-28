@@ -73,35 +73,37 @@ const UserProfile: React.FC<{ userId: string, onBack: () => void, onMessage: (u:
         {/* Cover & Header Section */}
         <div className="bg-white dark:bg-gray-800 shadow-sm relative w-full">
             
-            {/* ✅ Fixed Responsive Cover Photo */}
+            {/* Cover Photo */}
             <div className="h-48 sm:h-64 md:h-72 lg:h-80 w-full bg-gray-300 dark:bg-gray-700 relative overflow-hidden group">
                 {profile.cover_photo ? (
                     <img src={profile.cover_photo} className="w-full h-full object-cover object-center animate-fade-in" />
                 ) : (
                     <div className="w-full h-full bg-gradient-to-r from-primary to-blue-950"></div>
                 )}
-                <Button variant="ghost" size="icon" onClick={onBack} className="absolute top-4 left-4 bg-black/20 backdrop-blur-md text-white rounded-full hover:bg-black/40 z-10">
+                <Button variant="ghost" size="icon" onClick={onBack} className="absolute top-4 left-4 bg-black/20 backdrop-blur-md text-white rounded-full hover:bg-black/40 z-20">
                     <ArrowLeft size={20}/>
                 </Button>
             </div>
             
-            {/* ✅ Content aligned within a max-width container */}
-            <div className="max-w-3xl mx-auto px-4 sm:px-6 w-full">
-                <div className="-mt-16 md:-mt-20 mb-4 flex flex-col md:flex-row items-center md:items-end md:justify-between gap-4 relative">
-                    <div className="relative">
-                        <Avatar className="w-32 h-32 md:w-36 md:h-36 border-4 border-white dark:border-gray-800 shadow-xl ring-2 ring-gray-100 dark:ring-gray-700">
-                            <AvatarImage src={profile.avatar} className="object-cover" />
-                            <AvatarFallback className="text-2xl">{profile.name[0]}</AvatarFallback>
-                        </Avatar>
-                    </div>
+            {/* ✅ Fixed Layout: Avatar Absolute & Text with Padding */}
+            <div className="max-w-3xl mx-auto px-4 sm:px-6 w-full relative pb-6">
+                
+                {/* Avatar */}
+                <div className="absolute -top-16 md:-top-20 left-1/2 md:left-6 transform -translate-x-1/2 md:translate-x-0 z-10">
+                    <Avatar className="w-32 h-32 md:w-36 md:h-36 border-4 border-white dark:border-gray-800 shadow-xl bg-white dark:bg-gray-800">
+                        <AvatarImage src={profile.avatar} className="object-cover" />
+                        <AvatarFallback className="text-2xl">{profile.name[0]}</AvatarFallback>
+                    </Avatar>
+                </div>
 
-                    <div className="flex-1 text-center md:text-left md:mb-4 mt-2 md:mt-0">
+                {/* Name & Action Buttons */}
+                <div className="pt-20 md:pt-16 md:pl-44 flex flex-col md:flex-row items-center md:items-end justify-between gap-4">
+                    <div className="text-center md:text-left">
                         <h1 className="text-2xl md:text-3xl font-bold text-foreground">{profile.name}</h1>
                         <p className="text-muted-foreground text-sm mt-1">@{profile.email.split('@')[0]}</p>
                     </div>
 
-                    {/* ✅ Action Buttons wrapped and styled with primary theme */}
-                    <div className="flex flex-wrap justify-center md:justify-end gap-2 w-full md:w-auto md:mb-4">
+                    <div className="flex flex-wrap justify-center md:justify-end gap-2 mb-1">
                         {friendStatus === 'accepted' ? (
                             <>
                                 <Button onClick={() => onMessage(profile)} className="gap-2 bg-primary hover:bg-primary/90 text-primary-foreground rounded-full px-6">
@@ -127,7 +129,8 @@ const UserProfile: React.FC<{ userId: string, onBack: () => void, onMessage: (u:
                     </div>
                 </div>
 
-                <div className="pb-6 text-center md:text-left">
+                {/* Bio & Stats */}
+                <div className="mt-4 md:pl-44 text-center md:text-left">
                     {profile.bio && <p className="text-sm text-foreground/80 mb-4 max-w-2xl mx-auto md:mx-0 leading-relaxed">{profile.bio}</p>}
                     <div className="inline-flex gap-2 px-4 py-1.5 bg-gray-100 dark:bg-gray-700/50 rounded-full text-sm font-medium text-foreground">
                         <span className="font-bold">{friendCount}</span> Friends
