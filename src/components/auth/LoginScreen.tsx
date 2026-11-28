@@ -37,10 +37,10 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ onBack, onRegisterClick }) =>
       <Card className="w-full max-w-md shadow-xl border-border/50 bg-white/80 dark:bg-gray-950/80 backdrop-blur-xl">
         <CardHeader className="space-y-3 flex flex-col items-center text-center pb-2">
           {/* Dark Blue Gradient Logo Container */}
-          <div className="w-16 h-16 bg-gradient-to-tr from-primary to-blue-900 rounded-2xl p-[2px] mb-2 shadow-lg">
-            <div className="bg-white dark:bg-gray-950 w-full h-full rounded-2xl flex items-center justify-center overflow-hidden">
-                <img src={appLogo} alt="Circle Logo" className="w-full h-full object-cover" />
-            </div>
+                    {/* ✅ সাদা বর্ডার ও গ্রেডিয়েন্ট সরিয়ে সরাসরি লোগো বসানো হলো */}
+          <div className="w-20 h-20 mb-2 shadow-lg rounded-2xl overflow-hidden">
+              <img src={appLogo} alt="Circle Logo" className="w-full h-full object-cover" />
+          </div>
           </div>
           <CardTitle className="text-2xl font-bold tracking-tight">Welcome Back to Circle</CardTitle>
           <CardDescription>Enter your credentials to access your account</CardDescription>
