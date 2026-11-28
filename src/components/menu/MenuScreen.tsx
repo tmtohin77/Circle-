@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
-import { Settings, Moon, LogOut, ChevronRight, HelpCircle, Sun, FileText, Shield } from 'lucide-react';
+import { Settings, Moon, LogOut, ChevronRight, HelpCircle, Sun } from 'lucide-react';
 
 interface MenuProps {
   onNavigate: (view: string) => void;
@@ -12,7 +12,6 @@ const MenuScreen: React.FC<MenuProps> = ({ onNavigate, onViewProfile }) => {
   const [isDark, setIsDark] = useState(false);
 
   useEffect(() => {
-    // সিস্টেম থিম এবং localStorage চেক করে থিম সেট করা
     const savedTheme = localStorage.getItem('theme');
     if (savedTheme === 'dark' || (!savedTheme && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
       document.documentElement.classList.add('dark');
@@ -35,6 +34,7 @@ const MenuScreen: React.FC<MenuProps> = ({ onNavigate, onViewProfile }) => {
     }
   };
 
+  // ✅ Terms এবং Privacy এখান থেকে সরিয়ে ফেলা হলো
   const menuItems = [
     { 
       icon: <Settings size={22} />, 
@@ -48,9 +48,6 @@ const MenuScreen: React.FC<MenuProps> = ({ onNavigate, onViewProfile }) => {
       toggle: true 
     },
     { icon: <HelpCircle size={22} />, label: 'Help & Support' },
-    // ✅ নতুন দুটি অপশন যোগ করা হলো
-    { icon: <FileText size={22} />, label: 'Terms of Service', action: () => onNavigate('terms') },
-    { icon: <Shield size={22} />, label: 'Privacy Policy', action: () => onNavigate('privacy') },
   ];
 
   return (
@@ -83,7 +80,6 @@ const MenuScreen: React.FC<MenuProps> = ({ onNavigate, onViewProfile }) => {
               <span className="font-medium">{item.label}</span>
             </div>
             {item.toggle ? (
-              // ✅ Toggle color changed to primary (Dark Blue)
               <div className={`w-10 h-6 rounded-full relative transition-colors ${isDark ? 'bg-primary' : 'bg-gray-300'}`}>
                 <div className={`w-4 h-4 bg-white rounded-full absolute top-1 shadow-sm transition-transform ${isDark ? 'left-5' : 'left-1'}`}></div>
               </div>
@@ -100,9 +96,24 @@ const MenuScreen: React.FC<MenuProps> = ({ onNavigate, onViewProfile }) => {
         </button>
       </div>
       
-      {/* Footer Branding */}
-      <div className="text-center mt-8 pb-8 text-xs text-gray-400 dark:text-gray-600">
-        <p>Circle v2.0.1</p>
+      {/* ✅ Footer: Version + Terms & Privacy Links */}
+      <div className="text-center mt-8 pb-8 flex flex-col items-center gap-2">
+        <p className="text-xs text-gray-400 dark:text-gray-600">Circle v2.0.1</p>
+        
+        <div className="flex justify-center gap-4 text-xs text-gray-400 dark:text-gray-600">
+            <button 
+                onClick={() => onNavigate('terms')} 
+                className="hover:text-primary transition-colors font-medium"
+            >
+                Terms of Service
+            </button>
+            <button 
+                onClick={() => onNavigate('privacy')} 
+                className="hover:text-primary transition-colors font-medium"
+            >
+                Privacy Policy
+            </button>
+        </div>
       </div>
     </div>
   );
