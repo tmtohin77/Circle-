@@ -7,8 +7,8 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['favicon.ico', 'apple-touch-icon.png', 'masked-icon.svg'],
-      // 👇 এই অংশটুকু লোকালহোস্টে PWA চালানোর জন্য জরুরি
+      // ✅ আপনার public ফোল্ডারে যে ফাইলগুলো আছে শুধু সেগুলো এখানে দিন
+      includeAssets: ['favicon.png', 'logo.png'], 
       devOptions: {
         enabled: true
       },
@@ -16,8 +16,8 @@ export default defineConfig({
         name: 'Circle',
         short_name: 'Circle',
         description: 'Connect with your friends and share your moments.',
-        theme_color: '#0f172a', // Dark Blue (Slate-900)
-        background_color: '#0f172a', // Splash screen-এর জন্য ডার্ক ব্লু
+        theme_color: '#0f172a', 
+        background_color: '#0f172a', 
         display: 'standalone',
         scope: '/',
         start_url: '/',
@@ -34,10 +34,10 @@ export default defineConfig({
             type: 'image/png'
           },
           {
-            src: 'pwa-512x512.png',
+            src: 'maskable-512x512.png', // ✅ এখানে আপনার নতুন maskable আইকনটি দিন
             sizes: '512x512',
             type: 'image/png',
-            purpose: 'any maskable'
+            purpose: 'maskable' // ✅ 'any' বাদ দিয়ে শুধু 'maskable' রাখুন
           }
         ]
       }
