@@ -1,4 +1,5 @@
-export const appLogo = "https://cdn-icons-png.flaticon.com/512/3670/3670151.png"; // সোশ্যাল মিডিয়া আইকন
+// ✅ আপনার নতুন আপলোড করা logo.png এর দিকে পয়েন্ট করা হলো
+export const appLogo = "/logo.png"; 
 
 export const avatars = {
   men: [
