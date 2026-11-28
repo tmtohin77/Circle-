@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { User, Mail, Lock, Calendar, Loader2, ArrowLeft, CheckCircle2 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
-import { appLogo } from '../../data/mockData'; // ✅ Added for branding
+import { appLogo } from '../../data/mockData';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '../ui/card';
@@ -57,7 +57,6 @@ const RegisterScreen: React.FC<RegisterScreenProps> = ({ onBack }) => {
                 className="text-center text-2xl tracking-widest font-mono h-14" 
                 maxLength={6}
             />
-            {/* ✅ Button shadow updated to primary */}
             <Button onClick={handleVerify} className="w-full shadow-primary/25 shadow-lg" disabled={loading} size="lg">
               {loading ? <Loader2 className="animate-spin mr-2" /> : <CheckCircle2 className="mr-2 h-5 w-5"/>}
               Verify Account
@@ -79,12 +78,10 @@ const RegisterScreen: React.FC<RegisterScreenProps> = ({ onBack }) => {
             <CardTitle className="text-xl">Create Account</CardTitle>
           </div>
           
-          {/* ✅ Added Circle Logo for Branding */}
+          {/* ✅ লোগোর চারপাশের সাদা বক্স সরানো হলো */}
           <div className="flex justify-center py-2">
-            <div className="w-16 h-16 bg-gradient-to-tr from-primary to-blue-900 rounded-2xl p-[2px] shadow-lg">
-              <div className="bg-white dark:bg-gray-950 w-full h-full rounded-2xl flex items-center justify-center overflow-hidden">
-                  <img src={appLogo} alt="Circle Logo" className="w-full h-full object-cover" />
-              </div>
+            <div className="w-20 h-20 shadow-lg rounded-2xl overflow-hidden">
+                <img src={appLogo} alt="Circle Logo" className="w-full h-full object-cover" />
             </div>
           </div>
 
@@ -109,7 +106,6 @@ const RegisterScreen: React.FC<RegisterScreenProps> = ({ onBack }) => {
               </div>
             </div>
 
-            {/* ✅ Responsive Grid: Mobile e 1 column, Desktop e 2 column */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-2">
                     <label className="text-sm font-medium">Age</label>
@@ -140,7 +136,6 @@ const RegisterScreen: React.FC<RegisterScreenProps> = ({ onBack }) => {
               </div>
             </div>
 
-            {/* ✅ Added Dark Mode support for error message */}
             {error && <p className="text-red-500 text-sm text-center bg-red-50 dark:bg-red-900/20 p-2 rounded">{error}</p>}
 
             <Button type="submit" className="w-full font-bold shadow-primary/25 shadow-lg mt-2" size="lg" disabled={loading}>
