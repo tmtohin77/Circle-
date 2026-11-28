@@ -3,8 +3,7 @@ import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
 import { ArrowLeft, Save, Lock, User, Loader2 } from 'lucide-react';
 
-// ✅ onNavigate prop যোগ করা হয়েছে
-const SettingsScreen: React.FC<{ onBack: () => void; onNavigate: (view: string) => void }> = ({ onBack, onNavigate }) => {
+const SettingsScreen: React.FC<{ onBack: () => void }> = ({ onBack }) => {
   const { user, logout } = useAuth();
   const [name, setName] = useState(user?.name || '');
   const [password, setPassword] = useState('');
@@ -13,16 +12,12 @@ const SettingsScreen: React.FC<{ onBack: () => void; onNavigate: (view: string) 
   const handleUpdate = async () => {
     setLoading(true);
     try {
-      // 1. Update Profile Name
       if (name !== user?.name) {
         await supabase.from('users').update({ name }).eq('id', user?.id);
       }
-
-      // 2. Update Password (if provided)
       if (password) {
         await supabase.auth.updateUser({ password: password });
       }
-
       alert("Settings updated successfully!");
       if (password) {
         alert("Password changed. Please login again.");
@@ -38,7 +33,6 @@ const SettingsScreen: React.FC<{ onBack: () => void; onNavigate: (view: string) 
 
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900 animate-fade-in pb-10">
-      {/* Header */}
       <div className="bg-white dark:bg-gray-800 p-4 shadow-sm flex items-center gap-3 sticky top-0 z-10 border-b dark:border-gray-700">
         <button onClick={onBack} className="p-2 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-full dark:text-white transition-colors">
             <ArrowLeft size={22}/>
@@ -88,7 +82,6 @@ const SettingsScreen: React.FC<{ onBack: () => void; onNavigate: (view: string) 
           </div>
         </div>
 
-        {/* Save Button */}
         <button 
             onClick={handleUpdate} 
             disabled={loading} 
@@ -96,16 +89,6 @@ const SettingsScreen: React.FC<{ onBack: () => void; onNavigate: (view: string) 
         >
           {loading ? <Loader2 className="animate-spin"/> : <><Save size={20}/> Save Changes</>}
         </button>
-
-        {/* ✅ Terms & Privacy Links Updated */}
-        <div className="text-center pt-8 pb-4">
-            <p className="text-xs text-gray-400 dark:text-gray-500 leading-relaxed">
-                By using <span className="font-bold text-foreground">Circle</span>, you agree to our <br/>
-                <button onClick={() => onNavigate('terms')} className="text-primary cursor-pointer hover:underline font-bold mt-2">Terms of Service</button> 
-                {" "}and{" "} 
-                <button onClick={() => onNavigate('privacy')} className="text-primary cursor-pointer hover:underline font-bold mt-2">Privacy Policy</button>.
-            </p>
-        </div>
       </div>
     </div>
   );
