@@ -14,6 +14,8 @@ import ChatListScreen from './components/messenger/ChatListScreen';
 import ChatRoomScreen from './components/messenger/ChatRoomScreen';
 import CallOverlay from './components/messenger/CallOverlay';
 import IncomingCallOverlay from './components/messenger/IncomingCallOverlay';
+import TermsScreen from './pages/TermsScreen';     // ✅ নতুন ইমপোর্ট
+import PrivacyScreen from './pages/PrivacyScreen'; // ✅ নতুন ইমপোর্ট
 import { appLogo } from './data/mockData';
 import { Home, Search, User, Menu, Users } from 'lucide-react';
 import { playSound } from './lib/sounds';
@@ -34,7 +36,10 @@ const WelcomeScreen = ({ onLogin, onRegister }: any) => (
 const AppContent = () => {
   const { user, loading, peer } = useAuth();
   const [authView, setAuthView] = useState<'welcome' | 'login' | 'register'>('welcome');
-  const [appView, setAppView] = useState<'home' | 'search' | 'profile' | 'menu' | 'chat' | 'friends' | 'settings'>('home');
+  
+  // ✅ state এ 'terms' এবং 'privacy' যোগ করা হয়েছে
+  const [appView, setAppView] = useState<'home' | 'search' | 'profile' | 'menu' | 'chat' | 'friends' | 'settings' | 'terms' | 'privacy'>('home');
+  
   const [selectedChatUser, setSelectedChatUser] = useState<any>(null);
   const [viewProfileId, setViewProfileId] = useState<string | null>(null);
 
@@ -121,7 +126,6 @@ const AppContent = () => {
     ringtoneRef.current = playSound('calling');
     
     try {
-      // ✅ ডিভাইস চেক (ক্যামেরা/মাইক আছে কিনা)
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
           throw new Error("Your browser does not support media devices.");
       }
@@ -145,7 +149,6 @@ const AppContent = () => {
         console.error("Start Call Error:", err); 
         if (ringtoneRef.current) { ringtoneRef.current.pause(); ringtoneRef.current = null; }
         
-        // ✅ আসল এররটি কি, তার উপর ভিত্তি করে মেসেজ দেখানো
         if (err.name === 'NotFoundError' || err.name === 'DevicesNotFoundError') {
             alert("No camera or microphone found. Please check your device hardware.");
         } else if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError') {
@@ -227,8 +230,12 @@ const AppContent = () => {
         {appView === 'profile' && <ProfileScreen onBack={() => setAppView('home')} />}
         {appView === 'menu' && <MenuScreen onNavigate={(view) => setAppView(view as any)} onViewProfile={() => setAppView('profile')} />}
         {appView === 'search' && <SearchScreen onViewProfile={handleViewProfile} />}
-        {appView === 'settings' && <SettingsScreen onBack={() => setAppView('menu')} />}
         {appView === 'friends' && <FriendsScreen onViewProfile={handleViewProfile} />}
+
+        {/* ✅ Settings এবং নতুন Terms/Privacy রাউটিং */}
+        {appView === 'settings' && <SettingsScreen onBack={() => setAppView('menu')} onNavigate={(view) => setAppView(view as any)} />}
+        {appView === 'terms' && <TermsScreen onBack={() => setAppView('settings')} />}
+        {appView === 'privacy' && <PrivacyScreen onBack={() => setAppView('settings')} />}
 
         {appView === 'chat' && (
             <div className="relative h-screen bg-white dark:bg-gray-900">
@@ -239,7 +246,8 @@ const AppContent = () => {
             </div>
         )}
 
-        {appView !== 'chat' && (
+        {/* ✅ বটম নেভিগেশন বার: Terms এবং Privacy পেজে থাকলে হাইড থাকবে */}
+        {appView !== 'chat' && appView !== 'terms' && appView !== 'privacy' && (
             <div className="fixed bottom-0 w-full z-50">
                 <div className="fixed bottom-0 w-full bg-white dark:bg-gray-900 border-t border-gray-100 dark:border-gray-800 p-2 pb-3 flex justify-around shadow-lg">
                     <button onClick={() => setAppView('home')} className={`p-2 rounded-xl flex flex-col items-center gap-1 transition-colors ${appView === 'home' ? 'text-primary' : 'text-gray-400'}`}><Home size={24}/><span className="text-[10px] font-bold">Home</span></button>
