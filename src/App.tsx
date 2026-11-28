@@ -22,8 +22,8 @@ import { playSound } from './lib/sounds';
 
 const WelcomeScreen = ({ onLogin, onRegister }: any) => (
   <div className="min-h-screen bg-gradient-to-br from-primary to-blue-950 flex flex-col items-center justify-center p-6 text-white text-center animate-fade-in">
-    <div className="bg-white p-4 rounded-3xl shadow-2xl mb-8 animate-bounce-slow">
-      <img src={appLogo} alt="Circle Logo" className="w-20 h-20 rounded-2xl object-cover" />
+    <div className="w-24 h-24 mb-8 animate-bounce-slow shadow-2xl rounded-[2rem] overflow-hidden border border-white/20">
+      <img src={appLogo} alt="Circle Logo" className="w-full h-full object-cover" />
     </div>
     <h1 className="text-4xl font-bold mb-2">Circle</h1>
     <div className="w-full max-w-xs space-y-4">
