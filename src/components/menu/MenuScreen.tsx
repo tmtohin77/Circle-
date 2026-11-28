@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
-import { Settings, Moon, LogOut, ChevronRight, HelpCircle, Sun } from 'lucide-react';
+import { Settings, Moon, LogOut, ChevronRight, HelpCircle, Sun, FileText, Shield } from 'lucide-react';
 
 interface MenuProps {
   onNavigate: (view: string) => void;
@@ -12,7 +12,7 @@ const MenuScreen: React.FC<MenuProps> = ({ onNavigate, onViewProfile }) => {
   const [isDark, setIsDark] = useState(false);
 
   useEffect(() => {
-    // ✅ সিস্টেম থিম এবং localStorage চেক করে থিম সেট করা
+    // সিস্টেম থিম এবং localStorage চেক করে থিম সেট করা
     const savedTheme = localStorage.getItem('theme');
     if (savedTheme === 'dark' || (!savedTheme && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
       document.documentElement.classList.add('dark');
@@ -48,6 +48,9 @@ const MenuScreen: React.FC<MenuProps> = ({ onNavigate, onViewProfile }) => {
       toggle: true 
     },
     { icon: <HelpCircle size={22} />, label: 'Help & Support' },
+    // ✅ নতুন দুটি অপশন যোগ করা হলো
+    { icon: <FileText size={22} />, label: 'Terms of Service', action: () => onNavigate('terms') },
+    { icon: <Shield size={22} />, label: 'Privacy Policy', action: () => onNavigate('privacy') },
   ];
 
   return (
@@ -97,13 +100,9 @@ const MenuScreen: React.FC<MenuProps> = ({ onNavigate, onViewProfile }) => {
         </button>
       </div>
       
-      {/* Terms & Branding */}
+      {/* Footer Branding */}
       <div className="text-center mt-8 pb-8 text-xs text-gray-400 dark:text-gray-600">
-        <p>Circle v2.0.1</p> {/* ✅ App name updated */}
-        <div className="flex justify-center gap-4 mt-2">
-            <span className="hover:underline cursor-pointer">Terms of Service</span>
-            <span className="hover:underline cursor-pointer">Privacy Policy</span>
-        </div>
+        <p>Circle v2.0.1</p>
       </div>
     </div>
   );
