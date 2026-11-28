@@ -3,7 +3,8 @@ import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
 import { ArrowLeft, Save, Lock, User, Loader2 } from 'lucide-react';
 
-const SettingsScreen: React.FC<{ onBack: () => void }> = ({ onBack }) => {
+// ✅ onNavigate prop যোগ করা হয়েছে
+const SettingsScreen: React.FC<{ onBack: () => void; onNavigate: (view: string) => void }> = ({ onBack, onNavigate }) => {
   const { user, logout } = useAuth();
   const [name, setName] = useState(user?.name || '');
   const [password, setPassword] = useState('');
@@ -87,7 +88,7 @@ const SettingsScreen: React.FC<{ onBack: () => void }> = ({ onBack }) => {
           </div>
         </div>
 
-        {/* Save Button with Primary Theme Color */}
+        {/* Save Button */}
         <button 
             onClick={handleUpdate} 
             disabled={loading} 
@@ -96,11 +97,13 @@ const SettingsScreen: React.FC<{ onBack: () => void }> = ({ onBack }) => {
           {loading ? <Loader2 className="animate-spin"/> : <><Save size={20}/> Save Changes</>}
         </button>
 
-        {/* Terms & Branding */}
+        {/* ✅ Terms & Privacy Links Updated */}
         <div className="text-center pt-8 pb-4">
             <p className="text-xs text-gray-400 dark:text-gray-500 leading-relaxed">
                 By using <span className="font-bold text-foreground">Circle</span>, you agree to our <br/>
-                <span className="text-primary cursor-pointer hover:underline font-medium">Terms of Service</span> and <span className="text-primary cursor-pointer hover:underline font-medium">Privacy Policy</span>.
+                <button onClick={() => onNavigate('terms')} className="text-primary cursor-pointer hover:underline font-bold mt-2">Terms of Service</button> 
+                {" "}and{" "} 
+                <button onClick={() => onNavigate('privacy')} className="text-primary cursor-pointer hover:underline font-bold mt-2">Privacy Policy</button>.
             </p>
         </div>
       </div>
