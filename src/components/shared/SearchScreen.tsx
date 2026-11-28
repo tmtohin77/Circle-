@@ -82,31 +82,33 @@ const SearchScreen: React.FC<SearchProps> = ({ onViewProfile }) => {
   const renderUserCard = (u: any) => {
     const status = friendStatus[u.id];
     return (
-      <Card key={u.id} className="flex items-center justify-between p-3 mb-3 border-none shadow-sm hover:shadow-md transition-shadow">
-        <div className="flex items-center gap-3 cursor-pointer" onClick={() => onViewProfile && onViewProfile(u.id)}>
-          <Avatar>
+      <Card key={u.id} className="flex items-center justify-between p-3 mb-3 border-none shadow-sm hover:shadow-md transition-shadow gap-2">
+        {/* min-w-0 flex-1 added so long names truncate instead of pushing buttons off-screen */}
+        <div className="flex items-center gap-3 cursor-pointer min-w-0 flex-1" onClick={() => onViewProfile && onViewProfile(u.id)}>
+          <Avatar className="shrink-0">
              <AvatarImage src={u.avatar} />
              <AvatarFallback>{u.name[0]}</AvatarFallback>
           </Avatar>
-          <div>
-            <h3 className="font-bold text-sm text-foreground">{u.name}</h3>
-            <p className="text-xs text-muted-foreground">@{u.email.split('@')[0]}</p>
+          <div className="min-w-0">
+            <h3 className="font-bold text-sm text-foreground truncate">{u.name}</h3>
+            <p className="text-xs text-muted-foreground truncate">@{u.email.split('@')[0]}</p>
           </div>
         </div>
         
+        {/* Buttons wrapped with shrink-0 to prevent them from disappearing on small screens */}
         {status === 'accepted' ? (
-            <Button variant="ghost" size="sm" className="bg-green-100 text-green-700 hover:bg-green-200 dark:bg-green-900/30 dark:text-green-400 gap-2 h-9">
-                <UserCheck size={16} /> Friends
+            <Button variant="ghost" size="sm" className="bg-green-100 text-green-700 hover:bg-green-200 dark:bg-green-900/30 dark:text-green-400 gap-2 h-9 shrink-0">
+                <UserCheck size={16} /> <span className="hidden sm:inline">Friends</span>
             </Button>
         ) : status === 'sent_request' ? (
-            <Button variant="secondary" size="sm" onClick={() => cancelRequest(u.id)} className="gap-2 h-9">
-                <Clock size={16} /> Cancel
+            <Button variant="secondary" size="sm" onClick={() => cancelRequest(u.id)} className="gap-2 h-9 shrink-0">
+                <Clock size={16} /> <span className="hidden sm:inline">Cancel</span>
             </Button>
         ) : status === 'received_request' ? (
-            <span className="text-xs text-blue-600 font-bold bg-blue-50 px-2 py-1 rounded">Pending</span>
+            <span className="text-xs text-primary font-bold bg-primary/10 px-2 py-1 rounded shrink-0">Pending</span>
         ) : (
-            <Button size="sm" onClick={() => sendRequest(u.id)} className="gap-2 h-9 bg-blue-600 hover:bg-blue-700">
-                <UserPlus size={16} /> Add
+            <Button size="sm" onClick={() => sendRequest(u.id)} className="gap-2 h-9 bg-primary hover:bg-primary/90 text-primary-foreground shrink-0">
+                <UserPlus size={16} /> <span className="hidden sm:inline">Add</span>
             </Button>
         )}
       </Card>
@@ -116,21 +118,24 @@ const SearchScreen: React.FC<SearchProps> = ({ onViewProfile }) => {
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900 pb-20 animate-fade-in">
       <div className="bg-white dark:bg-gray-800 p-4 sticky top-0 z-10 shadow-sm border-b border-border/40">
-        <h1 className="text-xl font-bold mb-4 px-1 text-foreground">Find Friends</h1>
-        <div className="relative">
-          <Search className="absolute left-3 top-3.5 text-muted-foreground" size={18} />
-          <Input
-            autoFocus
-            type="text"
-            placeholder="Search by name..."
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            className="pl-10 h-11 bg-gray-100 dark:bg-gray-900 border-none focus-visible:ring-1"
-          />
+        <div className="max-w-3xl mx-auto w-full">
+          <h1 className="text-xl font-bold mb-4 px-1 text-foreground">Find Friends</h1>
+          <div className="relative">
+            <Search className="absolute left-3 top-3.5 text-muted-foreground" size={18} />
+            <Input
+              autoFocus
+              type="text"
+              placeholder="Search by name..."
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              className="pl-10 h-11 bg-gray-100 dark:bg-gray-900 border-none focus-visible:ring-1 focus-visible:ring-primary"
+            />
+          </div>
         </div>
       </div>
 
-      <div className="p-4">
+      {/* max-w-3xl mx-auto added for desktop alignment */}
+      <div className="p-4 max-w-3xl mx-auto w-full">
         {loading ? (
           <div className="flex justify-center mt-10"><Loader2 className="animate-spin text-primary" /></div>
         ) : query.length > 0 ? (
