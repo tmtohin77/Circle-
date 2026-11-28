@@ -14,8 +14,8 @@ import ChatListScreen from './components/messenger/ChatListScreen';
 import ChatRoomScreen from './components/messenger/ChatRoomScreen';
 import CallOverlay from './components/messenger/CallOverlay';
 import IncomingCallOverlay from './components/messenger/IncomingCallOverlay';
-import TermsScreen from './pages/TermsScreen';     // ✅ নতুন ইমপোর্ট
-import PrivacyScreen from './pages/PrivacyScreen'; // ✅ নতুন ইমপোর্ট
+import TermsScreen from './pages/TermsScreen';
+import PrivacyScreen from './pages/PrivacyScreen';
 import { appLogo } from './data/mockData';
 import { Home, Search, User, Menu, Users } from 'lucide-react';
 import { playSound } from './lib/sounds';
@@ -36,10 +36,7 @@ const WelcomeScreen = ({ onLogin, onRegister }: any) => (
 const AppContent = () => {
   const { user, loading, peer } = useAuth();
   const [authView, setAuthView] = useState<'welcome' | 'login' | 'register'>('welcome');
-  
-  // ✅ state এ 'terms' এবং 'privacy' যোগ করা হয়েছে
   const [appView, setAppView] = useState<'home' | 'search' | 'profile' | 'menu' | 'chat' | 'friends' | 'settings' | 'terms' | 'privacy'>('home');
-  
   const [selectedChatUser, setSelectedChatUser] = useState<any>(null);
   const [viewProfileId, setViewProfileId] = useState<string | null>(null);
 
@@ -56,32 +53,21 @@ const AppContent = () => {
 
   useEffect(() => {
     if (!peer) return;
-    
     peer.on('call', (call) => {
       ringtoneRef.current = playSound('incoming');
-      setIncomingCall({
-        call,
-        callerId: call.peer,
-        isVideo: call.metadata?.isVideo,
-        callerName: call.metadata?.callerName || "Unknown"
-      });
+      setIncomingCall({ call, callerId: call.peer, isVideo: call.metadata?.isVideo, callerName: call.metadata?.callerName || "Unknown" });
       currentCallerId.current = call.peer;
     });
-
     return () => { peer.off('call'); };
   }, [peer]);
 
   useEffect(() => {
     if (!user) return;
-
     const channel = supabase.channel('call_signaling')
       .on('broadcast', { event: 'hangup' }, ({ payload }) => {
-        if (payload.to === user.id) {
-          endCallLogic(false);
-        }
+        if (payload.to === user.id) endCallLogic(false);
       })
       .subscribe();
-
     return () => { supabase.removeChannel(channel); };
   }, [user]);
 
@@ -92,121 +78,71 @@ const AppContent = () => {
       const stream = await navigator.mediaDevices.getUserMedia({ video: incomingCall.isVideo, audio: true });
       setMyStream(stream);
       setIsVideoCall(incomingCall.isVideo);
-      
       incomingCall.call.answer(stream);
-      
       callStartTime.current = Date.now();
       currentCallerId.current = incomingCall.callerId;
-
       incomingCall.call.on('stream', (remoteStream: MediaStream) => setRemoteStream(remoteStream));
       incomingCall.call.on('close', () => endCallLogic(false));
       incomingCall.call.on('error', () => endCallLogic(false));
-      
       setActiveCall(incomingCall.call);
       setIncomingCall(null);
     } catch (err: any) { 
         console.error("Answer Call Error:", err); 
-        if (err.name === 'NotFoundError') {
-            alert("No camera or microphone found on this device.");
-        } else if (err.name === 'NotAllowedError') {
-            alert("Permission denied. Please allow camera/mic access in settings.");
-        } else {
-            alert(`Failed to answer call: ${err.message}`);
-        }
+        if (err.name === 'NotFoundError') alert("No camera or microphone found on this device.");
+        else if (err.name === 'NotAllowedError') alert("Permission denied. Please allow camera/mic access in settings.");
+        else alert(`Failed to answer call: ${err.message}`);
         endCallLogic(true); 
     }
   };
 
   const startCall = async (receiverId: string, isVideo: boolean) => {
-    if (!peer) {
-        alert("Connecting to PeerJS server. Please wait a moment.");
-        return;
-    }
+    if (!peer) return alert("Connecting to PeerJS server. Please wait a moment.");
     setIsVideoCall(isVideo);
     ringtoneRef.current = playSound('calling');
-    
     try {
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-          throw new Error("Your browser does not support media devices.");
-      }
-
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error("Your browser does not support media devices.");
       const stream = await navigator.mediaDevices.getUserMedia({ video: isVideo, audio: true });
       setMyStream(stream);
-      
       const call = peer.call(receiverId, stream, { metadata: { isVideo, callerName: user?.name } });
       callStartTime.current = Date.now();
       currentCallerId.current = receiverId;
-
       call.on('stream', (remoteStream: MediaStream) => {
         if (ringtoneRef.current) { ringtoneRef.current.pause(); ringtoneRef.current = null; }
         setRemoteStream(remoteStream);
       });
       call.on('close', () => endCallLogic(false));
       call.on('error', () => endCallLogic(false));
-      
       setActiveCall(call);
     } catch (err: any) { 
         console.error("Start Call Error:", err); 
         if (ringtoneRef.current) { ringtoneRef.current.pause(); ringtoneRef.current = null; }
-        
-        if (err.name === 'NotFoundError' || err.name === 'DevicesNotFoundError') {
-            alert("No camera or microphone found. Please check your device hardware.");
-        } else if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError') {
-            alert("Camera/Mic permission denied. Please allow access in your browser settings.");
-        } else if (err.name === 'NotReadableError' || err.name === 'TrackStartError') {
-            alert("Camera or Mic is already in use by another app (like WhatsApp or Zoom).");
-        } else {
-            alert(`Call Failed: ${err.message}`);
-        }
+        if (err.name === 'NotFoundError' || err.name === 'DevicesNotFoundError') alert("No camera or microphone found. Please check your device hardware.");
+        else if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError') alert("Camera/Mic permission denied. Please allow access in your browser settings.");
+        else if (err.name === 'NotReadableError' || err.name === 'TrackStartError') alert("Camera or Mic is already in use by another app (like WhatsApp or Zoom).");
+        else alert(`Call Failed: ${err.message}`);
     }
   };
 
   const endCallLogic = async (notifyOtherUser = true) => {
     if (ringtoneRef.current) { ringtoneRef.current.pause(); ringtoneRef.current = null; }
-    
     if (notifyOtherUser && currentCallerId.current) {
-        await supabase.channel('call_signaling').send({
-            type: 'broadcast',
-            event: 'hangup',
-            payload: { to: currentCallerId.current }
-        });
+        await supabase.channel('call_signaling').send({ type: 'broadcast', event: 'hangup', payload: { to: currentCallerId.current } });
     }
-
     if (activeCall) activeCall.close();
     if (incomingCall && incomingCall.call) incomingCall.call.close();
-    
-    if (myStream) {
-        myStream.getTracks().forEach(track => {
-            track.stop();
-            track.enabled = false;
-        });
-    }
-    
-    setMyStream(null); 
-    setRemoteStream(null);
-    setActiveCall(null); 
-    setIncomingCall(null);
-
+    if (myStream) myStream.getTracks().forEach(track => { track.stop(); track.enabled = false; });
+    setMyStream(null); setRemoteStream(null); setActiveCall(null); setIncomingCall(null);
     if (callStartTime.current && currentCallerId.current && user) {
         const duration = Math.floor((Date.now() - callStartTime.current) / 1000);
         let callType = 'missed';
         if (duration > 0) callType = isVideoCall ? 'video_ended' : 'audio_ended';
-
-        await supabase.from('calls').insert({
-            caller_id: user.id, receiver_id: currentCallerId.current,
-            type: callType, duration: duration
-        });
-
+        await supabase.from('calls').insert({ caller_id: user.id, receiver_id: currentCallerId.current, type: callType, duration: duration });
         await supabase.from('messages').insert({
-            sender_id: user.id,
-            receiver_id: currentCallerId.current,
+            sender_id: user.id, receiver_id: currentCallerId.current,
             content: callType === 'missed' ? 'Missed call' : `Call ended (${Math.floor(duration/60)}m ${duration%60}s)`,
-            type: `call_${isVideoCall ? 'video' : 'audio'}`,
-            created_at: new Date().toISOString()
+            type: `call_${isVideoCall ? 'video' : 'audio'}`, created_at: new Date().toISOString()
         });
-
-        callStartTime.current = null; 
-        currentCallerId.current = null;
+        callStartTime.current = null; currentCallerId.current = null;
     }
   };
 
@@ -220,7 +156,6 @@ const AppContent = () => {
   if (user) {
     if (incomingCall) return <IncomingCallOverlay callerName={incomingCall.callerName} isVideo={incomingCall.isVideo} onAccept={answerCall} onReject={() => { endCallLogic(true); }} />;
     if (activeCall) return <CallOverlay stream={myStream} remoteStream={remoteStream} onEndCall={() => endCallLogic(true)} isVideo={isVideoCall} callerName={selectedChatUser?.name || "User"} />;
-    
     if (selectedChatUser) return <ChatRoomScreen receiver={selectedChatUser} onBack={() => setSelectedChatUser(null)} onViewProfile={(id) => { setSelectedChatUser(null); handleViewProfile(id); }} onStartCall={(video) => startCall(selectedChatUser.id, video)} />;
     if (viewProfileId) return <UserProfile userId={viewProfileId} onBack={() => setViewProfileId(null)} onMessage={(u) => { setViewProfileId(null); setSelectedChatUser(u); }} />;
 
@@ -232,10 +167,12 @@ const AppContent = () => {
         {appView === 'search' && <SearchScreen onViewProfile={handleViewProfile} />}
         {appView === 'friends' && <FriendsScreen onViewProfile={handleViewProfile} />}
 
-        {/* ✅ Settings এবং নতুন Terms/Privacy রাউটিং */}
-        {appView === 'settings' && <SettingsScreen onBack={() => setAppView('menu')} onNavigate={(view) => setAppView(view as any)} />}
-        {appView === 'terms' && <TermsScreen onBack={() => setAppView('settings')} />}
-        {appView === 'privacy' && <PrivacyScreen onBack={() => setAppView('settings')} />}
+        {/* ✅ Settings Page */}
+        {appView === 'settings' && <SettingsScreen onBack={() => setAppView('menu')} />}
+
+        {/* ✅ Terms & Privacy Pages (Back goes to menu now) */}
+        {appView === 'terms' && <TermsScreen onBack={() => setAppView('menu')} />}
+        {appView === 'privacy' && <PrivacyScreen onBack={() => setAppView('menu')} />}
 
         {appView === 'chat' && (
             <div className="relative h-screen bg-white dark:bg-gray-900">
@@ -246,7 +183,7 @@ const AppContent = () => {
             </div>
         )}
 
-        {/* ✅ বটম নেভিগেশন বার: Terms এবং Privacy পেজে থাকলে হাইড থাকবে */}
+        {/* ✅ Hide Bottom Nav for chat, terms, and privacy */}
         {appView !== 'chat' && appView !== 'terms' && appView !== 'privacy' && (
             <div className="fixed bottom-0 w-full z-50">
                 <div className="fixed bottom-0 w-full bg-white dark:bg-gray-900 border-t border-gray-100 dark:border-gray-800 p-2 pb-3 flex justify-around shadow-lg">
