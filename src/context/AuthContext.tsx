@@ -35,7 +35,7 @@ const peerConfig = {
       {
         urls: "turn:global.relay.metered.ca:80",
         username: "9df2cf7d85724588404a5e47",
-        credential: "x1/uFVE/ck/A3e4F", // 👈 এখানে Metered থেকে কপি করা পাসওয়ার্ডটি বসান
+        credential: "x1/uFVE/ck/A3e4F", 
       },
       {
         urls: "turn:global.relay.metered.ca:80?transport=tcp",
@@ -63,18 +63,26 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   const [onlineUsers, setOnlineUsers] = useState<Set<string>>(new Set());
   const [peer, setPeer] = useState<Peer | null>(null);
   
-  // Presence channel ref for cleanup
   const presenceChannelRef = useRef<any>(null);
+  const peerRetryCount = useRef<number>(0);
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      if (session?.user) {
-        fetchProfile(session.user.id, session.user.email!);
-        setupPresence(session.user.id);
-      } else {
-        setLoading(false);
+    const initAuth = async () => {
+      try {
+        const { data: { session } } = await supabase.auth.getSession();
+        if (session?.user) {
+          await fetchProfile(session.user.id, session.user.email!);
+          setupPresence(session.user.id);
+        }
+      } catch (err) {
+        console.error("Auth Init Error:", err);
+      } finally {
+        // ✅ কোনো এরর হলেও যাতে লোডিং স্পিনার আটকে না থাকে
+        setLoading(false); 
       }
-    });
+    };
+
+    initAuth();
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       if (session?.user) {
@@ -93,35 +101,55 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     };
   }, []);
 
+  // ✅ Fixed PeerJS Initialization with Retry Logic
   useEffect(() => {
-    if (user) {
-      // ✅ Initialize PeerJS with new Metered TURN servers
-      const newPeer = new Peer(user.id, peerConfig);
+    if (!user) return;
+
+    let newPeer: Peer | null = null;
+
+    const initPeer = () => {
+      newPeer = new Peer(user.id, peerConfig);
       
-      // Handle PeerJS errors (like 406 ID taken, or network drops)
+      newPeer.on('open', (id) => {
+        console.log('PeerJS connected with ID:', id);
+        peerRetryCount.current = 0; // Reset retry count on success
+        setPeer(newPeer);
+      });
+
       newPeer.on('error', (err) => {
         console.error('PeerJS Error:', err);
+        
         if (err.type === 'unavailable-id') {
-            console.warn('Peer ID is already taken. Please refresh.');
+            console.warn('ID is taken. Trying to reconnect in 3 seconds...');
+            newPeer?.destroy();
+            
+            // ✅ অটো-রিট্রাই লজিক (সর্বোচ্চ ৩ বার চেষ্টা করবে)
+            if (peerRetryCount.current < 3) {
+                peerRetryCount.current += 1;
+                setTimeout(initPeer, 3000); 
+            } else {
+                alert("Your account is active on another device/tab. Please close it to make calls.");
+            }
         } else if (err.type === 'network') {
             console.warn('PeerJS Network Error. Trying to reconnect...');
-            setTimeout(() => newPeer.reconnect(), 3000);
+            setTimeout(() => newPeer?.reconnect(), 3000);
         }
       });
 
-      // Auto-reconnect if disconnected
       newPeer.on('disconnected', () => {
         console.log('PeerJS disconnected. Reconnecting...');
-        newPeer.reconnect();
+        newPeer?.reconnect();
       });
+    };
 
-      setPeer(newPeer);
+    initPeer();
 
-      return () => { 
-          newPeer.destroy(); 
-          setPeer(null);
-      };
-    }
+    return () => { 
+        if (newPeer) {
+            newPeer.destroy(); 
+        }
+        setPeer(null);
+    };
   }, [user]);
 
   const cleanupPresence = () => {
@@ -132,7 +160,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   };
 
   const setupPresence = (userId: string) => {
-    cleanupPresence(); // Remove old channel if exists
+    cleanupPresence(); 
     
     const room = supabase.channel('online-users', {
       config: { presence: { key: userId } },
@@ -153,20 +181,25 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   };
 
   const fetchProfile = async (id: string, email: string) => {
-    const { data } = await supabase.from('users').select('*').eq('id', id).single();
-    if (data) {
-      setUser(data);
-    } else {
-      setUser({ 
-        id, 
-        email, 
-        name: email.split('@')[0], 
-        avatar: avatars.men[0],
-        bio: '',
-        cover_photo: ''
-      });
+    try {
+      const { data } = await supabase.from('users').select('*').eq('id', id).single();
+      if (data) {
+        setUser(data);
+      } else {
+        setUser({ 
+          id, 
+          email, 
+          name: email.split('@')[0], 
+          avatar: avatars.men[0],
+          bio: '',
+          cover_photo: ''
+        });
+      }
+    } catch (error) {
+      console.error("Error fetching profile:", error);
+      // Fallback user object if database fails
+      setUser({ id, email, name: email.split('@')[0], avatar: avatars.men[0] });
     }
-    setLoading(false);
   };
 
   const login = async (email: string, password: string) => {
