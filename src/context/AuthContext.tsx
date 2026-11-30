@@ -25,17 +25,15 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-// ✅ Metered TURN Servers (For fast & reliable connections)
+// ✅ Metered TURN Servers
 const peerConfig = {
   config: {
     iceServers: [
-      {
-        urls: "stun:stun.relay.metered.ca:80",
-      },
+      { urls: "stun:stun.relay.metered.ca:80" },
       {
         urls: "turn:global.relay.metered.ca:80",
         username: "9df2cf7d85724588404a5e47",
-        credential: "x1/uFVE/ck/A3e4F", 
+        credential: "x1/uFVE/ck/A3e4F",
       },
       {
         urls: "turn:global.relay.metered.ca:80?transport=tcp",
@@ -77,8 +75,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       } catch (err) {
         console.error("Auth Init Error:", err);
       } finally {
-        // ✅ কোনো এরর হলেও যাতে লোডিং স্পিনার আটকে না থাকে
-        setLoading(false); 
+        setLoading(false);
       }
     };
 
@@ -101,18 +98,20 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     };
   }, []);
 
-  // ✅ Fixed PeerJS Initialization with Retry Logic
+  // ✅ PeerJS Init with Unique ID + Auto-Retry
   useEffect(() => {
     if (!user) return;
 
     let newPeer: Peer | null = null;
 
     const initPeer = () => {
-      newPeer = new Peer(user.id, peerConfig);
+      // ✅ ইউনিক Peer ID: user.id + timestamp (কনফ্লিক্ট এড়াতে)
+      const uniquePeerId = `${user.id}-${Date.now()}`;
+      newPeer = new Peer(uniquePeerId, peerConfig);
       
       newPeer.on('open', (id) => {
-        console.log('PeerJS connected with ID:', id);
-        peerRetryCount.current = 0; // Reset retry count on success
+        console.log('✅ PeerJS connected with ID:', id);
+        peerRetryCount.current = 0;
         setPeer(newPeer);
       });
 
@@ -120,18 +119,14 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         console.error('PeerJS Error:', err);
         
         if (err.type === 'unavailable-id') {
-            console.warn('ID is taken. Trying to reconnect in 3 seconds...');
+            console.warn('ID is taken. Retrying with new ID...');
             newPeer?.destroy();
-            
-            // ✅ অটো-রিট্রাই লজিক (সর্বোচ্চ ৩ বার চেষ্টা করবে)
             if (peerRetryCount.current < 3) {
                 peerRetryCount.current += 1;
-                setTimeout(initPeer, 3000); 
-            } else {
-                alert("Your account is active on another device/tab. Please close it to make calls.");
+                setTimeout(initPeer, 2000); // ✅ ২ সেকেন্ড পর নতুন আইডি দিয়ে রিট্রাই
             }
         } else if (err.type === 'network') {
-            console.warn('PeerJS Network Error. Trying to reconnect...');
+            console.warn('Network error. Reconnecting in 3s...');
             setTimeout(() => newPeer?.reconnect(), 3000);
         }
       });
@@ -145,9 +140,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     initPeer();
 
     return () => { 
-        if (newPeer) {
-            newPeer.destroy(); 
-        }
+        if (newPeer) newPeer.destroy(); 
         setPeer(null);
     };
   }, [user]);
@@ -161,13 +154,10 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
   const setupPresence = (userId: string) => {
     cleanupPresence(); 
-    
     const room = supabase.channel('online-users', {
       config: { presence: { key: userId } },
     });
-
     presenceChannelRef.current = room;
-
     room.on('presence', { event: 'sync' }, () => {
         const newState = room.presenceState();
         const onlineIds = new Set(Object.keys(newState));
@@ -186,18 +176,10 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       if (data) {
         setUser(data);
       } else {
-        setUser({ 
-          id, 
-          email, 
-          name: email.split('@')[0], 
-          avatar: avatars.men[0],
-          bio: '',
-          cover_photo: ''
-        });
+        setUser({ id, email, name: email.split('@')[0], avatar: avatars.men[0], bio: '', cover_photo: '' });
       }
     } catch (error) {
       console.error("Error fetching profile:", error);
-      // Fallback user object if database fails
       setUser({ id, email, name: email.split('@')[0], avatar: avatars.men[0] });
     }
   };
@@ -210,27 +192,15 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     return await supabase.auth.signUp({
       email: formData.contact,
       password: formData.password,
-      options: { 
-        data: { 
-          name: formData.name, 
-          age: formData.age, 
-          gender: formData.gender 
-        } 
-      }
+      options: { data: { name: formData.name, age: formData.age, gender: formData.gender } }
     });
   };
 
   const verifyEmail = async (email: string, token: string) => {
-    const { data, error } = await supabase.auth.verifyOtp({ 
-        email, 
-        token, 
-        type: 'signup' 
-    });
-
+    const { data, error } = await supabase.auth.verifyOtp({ email, token, type: 'signup' });
     if (!error && data.session) {
         await fetchProfile(data.session.user.id, email);
     }
-    
     return { error };
   };
 
