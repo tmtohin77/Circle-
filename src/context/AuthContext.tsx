@@ -25,24 +25,35 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-// ✅ FREE STUN & TURN Servers (For connecting across different networks)
+// ✅ Metered TURN Servers (For fast & reliable connections)
 const peerConfig = {
   config: {
     iceServers: [
-      { urls: 'stun:stun.l.google.com:19302' },
-      { urls: 'stun:global.stun.twilio.com:3478' },
-      // TURN Server for mobile networks and strict NATs
       {
-        urls: 'turn:openrelay.metered.ca:80',
-        username: 'openrelayproject',
-        credential: 'openrelayproject'
+        urls: "stun:stun.relay.metered.ca:80",
       },
       {
-        urls: 'turn:openrelay.metered.ca:443',
-        username: 'openrelayproject',
-        credential: 'openrelayproject'
-      }
-    ]
+        urls: "turn:global.relay.metered.ca:80",
+        username: "9df2cf7d85724588404a5e47",
+        credential: "x1/uFVE/ck/A3e4F", // 👈 এখানে Metered থেকে কপি করা পাসওয়ার্ডটি বসান
+      },
+      {
+        urls: "turn:global.relay.metered.ca:80?transport=tcp",
+        username: "9df2cf7d85724588404a5e47",
+        credential: "x1/uFVE/ck/A3e4F",
+      },
+      {
+        urls: "turn:global.relay.metered.ca:443",
+        username: "9df2cf7d85724588404a5e47",
+        credential: "x1/uFVE/ck/A3e4F",
+      },
+      {
+        urls: "turns:global.relay.metered.ca:443?transport=tcp",
+        username: "9df2cf7d85724588404a5e47",
+        credential: "x1/uFVE/ck/A3e4F",
+      },
+    ],
+    iceCandidatePoolSize: 10,
   }
 };
 
@@ -84,7 +95,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
   useEffect(() => {
     if (user) {
-      // ✅ Initialize PeerJS with TURN servers
+      // ✅ Initialize PeerJS with new Metered TURN servers
       const newPeer = new Peer(user.id, peerConfig);
       
       // Handle PeerJS errors (like 406 ID taken, or network drops)
