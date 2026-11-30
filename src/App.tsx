@@ -75,7 +75,22 @@ const AppContent = () => {
     if (ringtoneRef.current) { ringtoneRef.current.pause(); ringtoneRef.current = null; }
     if (!incomingCall) return;
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ video: incomingCall.isVideo, audio: true });
+      // ✅ Applied High-Quality Media Constraints
+      const mediaConstraints = {
+        audio: {
+          echoCancellation: true,
+          noiseSuppression: true,
+          autoGainControl: true,
+        },
+        video: incomingCall.isVideo ? {
+          width: { ideal: 1280 },
+          height: { ideal: 720 },
+          frameRate: { ideal: 30 },
+          facingMode: "user"
+        } : false
+      };
+
+      const stream = await navigator.mediaDevices.getUserMedia(mediaConstraints);
       setMyStream(stream);
       setIsVideoCall(incomingCall.isVideo);
       incomingCall.call.answer(stream);
@@ -101,9 +116,36 @@ const AppContent = () => {
     ringtoneRef.current = playSound('calling');
     try {
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error("Your browser does not support media devices.");
-      const stream = await navigator.mediaDevices.getUserMedia({ video: isVideo, audio: true });
+      
+      // ✅ Applied High-Quality Media Constraints
+      const mediaConstraints = {
+        audio: {
+          echoCancellation: true,
+          noiseSuppression: true,
+          autoGainControl: true,
+        },
+        video: isVideo ? {
+          width: { ideal: 1280 },
+          height: { ideal: 720 },
+          frameRate: { ideal: 30 },
+          facingMode: "user"
+        } : false
+      };
+
+      const stream = await navigator.mediaDevices.getUserMedia(mediaConstraints);
       setMyStream(stream);
-      const call = peer.call(receiverId, stream, { metadata: { isVideo, callerName: user?.name } });
+      
+      // ✅ Applied SDP Transform for Audio Boost
+      const call = peer.call(receiverId, stream, { 
+        metadata: { isVideo, callerName: user?.name },
+        sdpTransform: (sdp) => {
+          return sdp.replace(
+            'a=fmtp:111 minptime=10;useinbandfec=1',
+            'a=fmtp:111 minptime=10;useinbandfec=1;stereo=1;maxplaybackrate=48000;maxaveragebitrate=128000;sprop-stereo=1'
+          );
+        }
+      });
+      
       callStartTime.current = Date.now();
       currentCallerId.current = receiverId;
       call.on('stream', (remoteStream: MediaStream) => {
@@ -167,10 +209,7 @@ const AppContent = () => {
         {appView === 'search' && <SearchScreen onViewProfile={handleViewProfile} />}
         {appView === 'friends' && <FriendsScreen onViewProfile={handleViewProfile} />}
 
-        {/* ✅ Settings Page */}
         {appView === 'settings' && <SettingsScreen onBack={() => setAppView('menu')} />}
-
-        {/* ✅ Terms & Privacy Pages (Back goes to menu now) */}
         {appView === 'terms' && <TermsScreen onBack={() => setAppView('menu')} />}
         {appView === 'privacy' && <PrivacyScreen onBack={() => setAppView('menu')} />}
 
@@ -183,7 +222,6 @@ const AppContent = () => {
             </div>
         )}
 
-        {/* ✅ Hide Bottom Nav for chat, terms, and privacy */}
         {appView !== 'chat' && appView !== 'terms' && appView !== 'privacy' && (
             <div className="fixed bottom-0 w-full z-50">
                 <div className="fixed bottom-0 w-full bg-white dark:bg-gray-900 border-t border-gray-100 dark:border-gray-800 p-2 pb-3 flex justify-around shadow-lg">
